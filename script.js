@@ -8,6 +8,72 @@ const $ = (id) => document.getElementById(id);
 const canvas = $("gameCanvas");
 const ctx = canvas ? canvas.getContext("2d", { alpha: false, desynchronized: true }) : null;
 
+const TAC_SVG = {
+  runner: '<path d="M12 2L4 6v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V6l-8-4z"/><circle cx="12" cy="11" r="3"/>',
+  ninja: '<polygon points="12 2 19 8 16 20 8 20 5 8 12 2"/><line x1="8" y1="10" x2="16" y2="10"/>',
+  cyber: '<rect x="4" y="5" width="16" height="14" rx="3"/><line x1="7" y1="11" x2="17" y2="11"/><line x1="9" y1="15" x2="15" y2="15"/>',
+  astro: '<circle cx="12" cy="12" r="9"/><path d="M7 10c2-2 8-2 10 0v3c-2 2-8 2-10 0v-3z"/>',
+  bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  crown: '<path d="M3 18h18l-2-10-4 4-3-6-3 6-4-4-2 10z"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  phoenix: '<path d="M12 3l4 6 5-2-3 7 2 5-8-3-8 3 2-5-3-7 5 2 4-6z"/>',
+  dino: '<polygon points="4 18 8 6 14 4 20 9 16 14 19 18 4 18"/>',
+  alien: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="3" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="21"/>',
+  none: '<circle cx="12" cy="12" r="9"/><line x1="5" y1="19" x2="19" y2="5"/>',
+  drone: '<circle cx="12" cy="12" r="4"/><path d="M4 4l4 4M20 4l-4 4M4 20l4-4M20 20l-4-4"/><circle cx="4" cy="4" r="2"/><circle cx="20" cy="4" r="2"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="20" r="2"/>',
+  dragon: '<path d="M12 3l7 5-3 6 3 6-7-3-7 3 3-6-3-6 7-5z"/>',
+  kitty: '<path d="M5 9l2-5 4 3h2l4-3 2 5v7a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5V9z"/><line x1="9" y1="13" x2="11" y2="13"/><line x1="13" y1="13" x2="15" y2="13"/>',
+  puppy: '<path d="M4 8l3-4 3 3h4l3-3 3 4-1 8a5 5 0 0 1-5 4h-4a5 5 0 0 1-5-4L4 8z"/>',
+  fox: '<polygon points="4 6 9 10 15 10 20 6 18 16 12 20 6 16 4 6"/>',
+  penguin: '<rect x="6" y="4" width="12" height="16" rx="6"/><path d="M9 11h6M10 15h4"/>',
+  coin: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/>',
+  board: '<path d="M2 15h20l-2 4H4l-2-4z"/><path d="M7 15V9h10v6"/>',
+  mystery: '<rect x="4" y="4" width="16" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/>',
+  boost: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  diamond: '<polygon points="12 2 22 9 12 22 2 9 12 2"/><line x1="2" y1="9" x2="22" y2="9"/>',
+  city: '<rect x="3" y="8" width="6" height="13"/><rect x="10" y="3" width="6" height="18"/><rect x="17" y="11" width="4" height="10"/>',
+  gamepad: '<rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>',
+  moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  tv: '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/>',
+  key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3"/>',
+  heart: '<path d="M12 21s-7-4.5-9-9.5C1.5 7.5 4.5 4 8 4c2 0 3.5 1 4 2.5C12.5 5 14 4 16 4c3.5 0 6.5 3.5 5 7.5-2 5-9 9.5-9 9.5z"/>',
+  magnet: '<path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  rocket: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>',
+  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'
+};
+
+const LEGACY_AVATAR_MAP = {
+  "🏃": "runner",
+  "🥷": "ninja",
+  "🤖": "cyber",
+  "👨‍🚀": "astro",
+  "⚡": "bolt",
+  "👑": "crown",
+  "🛡️": "shield",
+  "🦅": "phoenix",
+  "🦖": "dino",
+  "👽": "alien"
+};
+
+function resolveAvatarKey(val) {
+  if (!val) return "runner";
+  if (TAC_SVG[val]) return val;
+  return LEGACY_AVATAR_MAP[val] || "runner";
+}
+
+function tacIcon(key, cls = "tac-ico") {
+  const path = TAC_SVG[resolveAvatarKey(key)] || TAC_SVG.runner;
+  return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+}
+
 /* =========================================================
    TOP ALERT NOTICE
 ========================================================= */
@@ -89,7 +155,7 @@ function saveUpgrades() {
 let playerLevel = Number(localStorage.getItem("asbilyPlayerLevel") || 1);
 let playerXp = Number(localStorage.getItem("asbilyPlayerXp") || 0);
 let playerName = localStorage.getItem("asbilyPlayerName") || "Runner";
-let playerAvatar = localStorage.getItem("asbilyPlayerAvatar") || "🏃";
+let playerAvatar = resolveAvatarKey(localStorage.getItem("asbilyPlayerAvatar") || "runner");
 let goldenKeys = Number(localStorage.getItem("asbilyGoldenKeys") || 0);
 let seasonLevel = Number(localStorage.getItem("asbilySeasonLevel") || 1);
 let seasonXp = Number(localStorage.getItem("asbilySeasonXp") || 0);
@@ -119,8 +185,8 @@ function addPlayerXp(amount) {
     localStorage.setItem("asbilyTotalCoins", totalCoins);
     soundLevelUp();
     triggerScreenShake();
-    addFloatingText("🌟 LEVEL UP! LV. " + playerLevel + " (+250 🪙)", player.x, player.y - 45, "#00f0ff");
-    showAlert("Level Up!", "Congratulations! You reached Player Level " + playerLevel + "! Received +250 Coins & +1 Hoverboard!");
+    addFloatingText("LEVEL UP! LV. " + playerLevel + " (+250 CR)", player.x, player.y - 45, "#00f0ff");
+    showAlert("Level Up!", "Congratulations! You reached Player Level " + playerLevel + "! Received +250 Credits & +1 Hoverboard!");
   }
   // Season pass progression
   if (seasonXp >= 500 && seasonLevel < 20) {
@@ -133,7 +199,7 @@ function addPlayerXp(amount) {
 
 function updateProfileUI() {
   if ($("playerProfileName")) $("playerProfileName").textContent = playerName;
-  if ($("playerAvatarBadge")) $("playerAvatarBadge").textContent = playerAvatar;
+  if ($("playerAvatarBadge")) $("playerAvatarBadge").innerHTML = tacIcon(playerAvatar, "tac-ico-lg");
   if ($("playerLevelPill")) $("playerLevelPill").textContent = "Lv. " + playerLevel;
   const needed = playerLevel * 250;
   const pct = Math.min(100, Math.round((playerXp / needed) * 100));
@@ -144,15 +210,15 @@ function updateProfileUI() {
 }
 
 const CHARACTERS = {
-  classic: { id: "classic", name: "Classic Runner", icon: "🏃", perk: "Balanced standard runner", cost: 0 },
-  ninja: { id: "ninja", name: "Shadow Ninja", icon: "🥷", perk: "Inherent Triple Jump & Swift Movement", cost: 350 },
-  cyber: { id: "cyber", name: "Cyber Bot", icon: "🤖", perk: "Built-in Auto Magnetic Coin Pull", cost: 300 },
-  astronaut: { id: "astronaut", name: "Cosmic Astro", icon: "👨‍🚀", perk: "Low-Gravity Gliding Jump & Slow Fall", cost: 450 },
-  speedy: { id: "speedy", name: "Speedy Girl", icon: "⚡", perk: "Instant Turbo Rocket Start & Sparkle Trail", cost: 500 },
-  golden: { id: "golden", name: "Golden King", icon: "👑", perk: "+1 Extra Coin on Every Pickup", cost: 600 },
-  titan: { id: "titan", name: "Robo Titan", icon: "🛡️", perk: "Armor plating absorbs 1 crash every 25s!", cost: 750 },
-  phoenix: { id: "phoenix", name: "Solar Phoenix", icon: "🦅", perk: "Starts every run with 1 Free Auto-Revive!", cost: 900 },
-  dino: { id: "dino", name: "Robo Dino", icon: "🦖", perk: "Stomp shockwave & double Coin Frenzy bonus!", cost: 1100 },
+  classic: { id: "classic", name: "Vanguard MK-I", icon: "runner", perk: "Balanced tactical exo-suit runner", cost: 0 },
+  ninja: { id: "ninja", name: "Shadow Ronin", icon: "ninja", perk: "Inherent Triple Jump & Stealth Mobility", cost: 350 },
+  cyber: { id: "cyber", name: "Cyber Unit X", icon: "cyber", perk: "Built-in Auto Magnetic Credit Pull", cost: 300 },
+  astronaut: { id: "astronaut", name: "Orbital EVA", icon: "astro", perk: "Low-Gravity Gliding Jump & Slow Fall", cost: 450 },
+  speedy: { id: "speedy", name: "Volt Striker", icon: "bolt", perk: "Instant Turbo Rocket Start & Plasma Trail", cost: 500 },
+  golden: { id: "golden", name: "Aegis Sovereign", icon: "crown", perk: "+1 Extra Credit on Every Pickup", cost: 600 },
+  titan: { id: "titan", name: "Iron Juggernaut", icon: "shield", perk: "Reactive armor absorbs 1 crash every 25s", cost: 750 },
+  phoenix: { id: "phoenix", name: "Solar Valkyrie", icon: "phoenix", perk: "Starts every run with 1 Free Auto-Revive", cost: 900 },
+  dino: { id: "dino", name: "Apex Cyber-Rex", icon: "dino", perk: "Shockwave impact & double Credit Frenzy", cost: 1100 },
 };
 
 let unlockedChars = safeJsonParse(localStorage.getItem("asbilyUnlockedChars"), ["classic"]);
@@ -163,16 +229,16 @@ function saveCharacters() {
   localStorage.setItem("asbilyCurrentChar", currentChar);
 }
 
-// PETS & DRONES
+// COMPANION DRONES & TACTICAL UNITS
 const PETS = {
-  none: { id: "none", name: "No Pet", icon: "🚫", perk: "Run solo without companion", cost: 0 },
-  drone: { id: "drone", name: "Zap-Drone Bot", icon: "🛸", perk: "Hovers overhead & tractor-beams distant coins!", cost: 250 },
-  dragon: { id: "dragon", name: "Baby Drake", icon: "🐉", perk: "Breathes fireball blasts that vaporize obstacles to save you!", cost: 350 },
-  kitty: { id: "kitty", name: "Cyber Kitty", icon: "🐱", perk: "Generates lucky bonus coins & +20% shield duration", cost: 300 },
-  puppy: { id: "puppy", name: "Robo Pup", icon: "🐶", perk: "+50% spawn rate of Mystery Boxes & Power-Ups!", cost: 300 },
-  fox: { id: "fox", name: "Mystic Fox", icon: "🦊", perk: "Double XP Aura & Crystal Magnetism", cost: 400 },
-  penguin: { id: "penguin", name: "Frost Penguin", icon: "🐧", perk: "Extended Slide Duration & Ice Shield", cost: 350 },
-  phoenix: { id: "phoenix", name: "Cosmic Phoenix", icon: "🕊️", perk: "Grants 1 Extra Auto-Revive with Fiery Wings", cost: 500 }
+  none: { id: "none", name: "No Unit", icon: "none", perk: "Run solo without tactical drone support", cost: 0 },
+  drone: { id: "drone", name: "Interceptor Drone", icon: "drone", perk: "Hovers overhead & tractor-beams distant credits", cost: 250 },
+  dragon: { id: "dragon", name: "Pyro-Wyvern Unit", icon: "dragon", perk: "Fires plasma blasts to vaporize obstacles", cost: 350 },
+  kitty: { id: "kitty", name: "Panther Recon", icon: "kitty", perk: "Generates bonus credits & +20% shield duration", cost: 300 },
+  puppy: { id: "puppy", name: "K-9 Cyber Hound", icon: "puppy", perk: "+50% spawn rate of Supply Crates & Power-Cores", cost: 300 },
+  fox: { id: "fox", name: "Kitsune Telemetry", icon: "fox", perk: "Double XP Aura & Credit Magnetism", cost: 400 },
+  penguin: { id: "penguin", name: "Cryo Sentinel", icon: "penguin", perk: "Extended Slide Duration & Cryo Shield", cost: 350 },
+  phoenix: { id: "phoenix", name: "Solar Guardian", icon: "phoenix", perk: "Grants 1 Extra Auto-Revive with Plasma Wings", cost: 500 }
 };
 
 let unlockedPets = safeJsonParse(localStorage.getItem("asbilyUnlockedPets"), ["none"]);
@@ -221,13 +287,13 @@ let lastSpinTime = Number(localStorage.getItem("asbilyLastSpinTime") || 0);
 
 // 7-DAY LOGIN REWARDS
 const DAILY_REWARDS = [
-  { day: 1, type: "coins", val: 100, icon: "🪙", text: "100 Coins" },
-  { day: 2, type: "board", val: 2, icon: "🛹", text: "2 Hoverboards" },
-  { day: 3, type: "coins", val: 250, icon: "🪙", text: "250 Coins" },
-  { day: 4, type: "mystery", val: 1, icon: "🎁", text: "Mystery Box" },
-  { day: 5, type: "coins", val: 500, icon: "🪙", text: "500 Coins" },
-  { day: 6, type: "boost", val: 1, icon: "⚡", text: "Super Booster" },
-  { day: 7, type: "jackpot", val: 1000, icon: "💎", text: "1,000 COINS JACKPOT!" }
+  { day: 1, type: "coins", val: 100, icon: "coin", text: "100 Credits" },
+  { day: 2, type: "board", val: 2, icon: "board", text: "2 Hoverboards" },
+  { day: 3, type: "coins", val: 250, icon: "coin", text: "250 Credits" },
+  { day: 4, type: "mystery", val: 1, icon: "mystery", text: "Supply Crate" },
+  { day: 5, type: "coins", val: 500, icon: "coin", text: "500 Credits" },
+  { day: 6, type: "boost", val: 1, icon: "boost", text: "Overdrive Core" },
+  { day: 7, type: "jackpot", val: 1000, icon: "diamond", text: "1,000 CR JACKPOT" }
 ];
 let dailyLoginDay = Number(localStorage.getItem("asbilyDailyDay") || 1);
 let lastDailyClaimDate = localStorage.getItem("asbilyLastDailyDate") || "";
@@ -279,10 +345,10 @@ let outrunBossCount = Number(localStorage.getItem("asbilyOutrunBoss") || 0);
 
 // JUKEBOX SOUNDTRACKS
 const JUKEBOX_TRACKS = [
-  { id: "synthwave", name: "Cyber Synthwave", style: "80s Retro Melody", icon: "🌆" },
-  { id: "techno", name: "Fast Beat / Techno", style: "High-BPM Energy", icon: "⚡" },
-  { id: "chiptune", name: "Retro Arcade", style: "8-Bit Square Wave Chiptune", icon: "👾" },
-  { id: "lofi", name: "Chill Runner", style: "Smooth Lo-Fi Mellow Beats", icon: "🌙" }
+  { id: "synthwave", name: "Cyber Synthwave", style: "80s Retro Synth", icon: "city" },
+  { id: "techno", name: "Fast Beat / Techno", style: "High-BPM Energy", icon: "bolt" },
+  { id: "chiptune", name: "Retro Arcade", style: "8-Bit Pulse Matrix", icon: "gamepad" },
+  { id: "lofi", name: "Chill Runner", style: "Smooth Ambient Pulse", icon: "moon" }
 ];
 let activeMusicTrack = localStorage.getItem("asbilyMusicTrack") || "synthwave";
 function saveMusicTrack() {
@@ -298,14 +364,14 @@ function saveAchievements() {
 
 // Lifetime Missions
 const MISSIONS_LIST = [
-  { target: 10, type: "coins", desc: "Collect 10 coins", reward: 60 },
+  { target: 10, type: "coins", desc: "Collect 10 credits", reward: 60 },
   { target: 400, type: "distance", desc: "Run 400 meters", reward: 80 },
-  { target: 2, type: "powerups", desc: "Collect 2 power-ups", reward: 100 },
+  { target: 2, type: "powerups", desc: "Collect 2 power-cores", reward: 100 },
   { target: 3, type: "combo", desc: "Reach Combo x3", reward: 120 },
-  { target: 30, type: "coins", desc: "Collect 30 coins", reward: 150 },
+  { target: 30, type: "coins", desc: "Collect 30 credits", reward: 150 },
   { target: 1000, type: "distance", desc: "Run 1,000 meters", reward: 200 },
   { target: 4, type: "level", desc: "Reach Level 4", reward: 250 },
-  { target: 50, type: "coins", desc: "Collect 50 coins in a run", reward: 300 },
+  { target: 50, type: "coins", desc: "Collect 50 credits in a run", reward: 300 },
   { target: 2500, type: "distance", desc: "Run 2,500 meters", reward: 400 }
 ];
 let missionIndex = Number(localStorage.getItem("asbilyMissionIdx") || 0);
@@ -314,16 +380,16 @@ let missionIndex = Number(localStorage.getItem("asbilyMissionIdx") || 0);
    BIOMES & STAGES
 ========================================================= */
 const BIOMES = [
-  { level: 1, name: "CYBER CITY", subtitle: "Dawn Metropolis 🏙️", theme: "city", weather: "rain", skyTop: "#0f172a", skyBottom: "#1e1b4b", groundColor: "#020617", floorColor: "#090d16", markColor: "#00f0ff", sunColor: "#00f0ff", creature: "Security Drone" },
-  { level: 2, name: "SUNSET SKYLINE", subtitle: "Sunset Metropolis 🌇", theme: "sunset", weather: "fog", skyTop: "#ea580c", skyBottom: "#f43f5e", groundColor: "#1e1b4b", floorColor: "#2e1065", markColor: "#e879f9", sunColor: "#fde047", creature: "Cyber Hover-Bot" },
-  { level: 3, name: "DESERT RUINS", subtitle: "Ancient Pyramids 🏜️", theme: "desert", weather: "sand", skyTop: "#f59e0b", skyBottom: "#fef3c7", groundColor: "#78350f", floorColor: "#d97706", markColor: "#fef3c7", sunColor: "#f59e0b", creature: "Ancient Sphinx Probe" },
-  { level: 4, name: "ANCIENT JUNGLE", subtitle: "Forbidden Rainforest 🌴", theme: "jungle", weather: "rain", skyTop: "#064e3b", skyBottom: "#022c22", groundColor: "#047857", floorColor: "#065f46", markColor: "#34d399", sunColor: "#10b981", creature: "Jungle Sentinel Bot" },
-  { level: 5, name: "VOLCANO FORGE", subtitle: "Magma Caverns 🌋", theme: "volcano", weather: "embers", skyTop: "#450a0a", skyBottom: "#991b1b", groundColor: "#f97316", floorColor: "#290808", markColor: "#fbbf24", sunColor: "#f97316", creature: "Flying Firebat" },
-  { level: 6, name: "SNOWY MOUNTAIN", subtitle: "Frozen Alpine Peaks ❄️", theme: "snow", weather: "snow", skyTop: "#0284c7", skyBottom: "#e0f2fe", groundColor: "#0c4a6e", floorColor: "#38bdf8", markColor: "#ffffff", sunColor: "#e0f2fe", creature: "Frost Yeti Bot" },
-  { level: 7, name: "NEON CYBERPUNK", subtitle: "Night Cyber Grid 🌆", theme: "city", weather: "rain", skyTop: "#09090b", skyBottom: "#18181b", groundColor: "#000000", floorColor: "#0f172a", markColor: "#ec4899", sunColor: "#00f0ff", creature: "Cyber Enforcer" },
-  { level: 8, name: "QUANTUM MATRIX", subtitle: "Digital Dimension 🟩", theme: "matrix", weather: "matrix", skyTop: "#022c22", skyBottom: "#064e3b", groundColor: "#10b981", floorColor: "#022c22", markColor: "#34d399", sunColor: "#10b981", creature: "Glitch Sentinel" },
-  { level: 9, name: "COSMIC NEBULA", subtitle: "Zero-Gravity Orbit 🌌", theme: "space", weather: "stars", skyTop: "#09090b", skyBottom: "#311042", groundColor: "#38bdf8", floorColor: "#0f172a", markColor: "#a855f7", sunColor: "#38bdf8", creature: "Alien Seeker Probe" },
-  { level: 10, name: "ALIEN WORLD", subtitle: "Extraterrestrial Realm 🪐", theme: "space", weather: "stars", skyTop: "#2e1065", skyBottom: "#4c1d95", groundColor: "#d946ef", floorColor: "#581c87", markColor: "#a855f7", sunColor: "#f43f5e", creature: "Overlord Goliath" }
+  { level: 1, name: "CYBER CITY", subtitle: "Dawn Metropolis", theme: "city", weather: "rain", skyTop: "#0f172a", skyBottom: "#1e1b4b", groundColor: "#020617", floorColor: "#090d16", markColor: "#00f0ff", sunColor: "#00f0ff", creature: "Security Drone" },
+  { level: 2, name: "SUNSET SKYLINE", subtitle: "Sunset Metropolis", theme: "sunset", weather: "fog", skyTop: "#ea580c", skyBottom: "#f43f5e", groundColor: "#1e1b4b", floorColor: "#2e1065", markColor: "#e879f9", sunColor: "#fde047", creature: "Cyber Hover-Bot" },
+  { level: 3, name: "DESERT RUINS", subtitle: "Ancient Pyramids", theme: "desert", weather: "sand", skyTop: "#f59e0b", skyBottom: "#fef3c7", groundColor: "#78350f", floorColor: "#d97706", markColor: "#fef3c7", sunColor: "#f59e0b", creature: "Ancient Sphinx Probe" },
+  { level: 4, name: "ANCIENT JUNGLE", subtitle: "Forbidden Rainforest", theme: "jungle", weather: "rain", skyTop: "#064e3b", skyBottom: "#022c22", groundColor: "#047857", floorColor: "#065f46", markColor: "#34d399", sunColor: "#10b981", creature: "Jungle Sentinel Bot" },
+  { level: 5, name: "VOLCANO FORGE", subtitle: "Magma Caverns", theme: "volcano", weather: "embers", skyTop: "#450a0a", skyBottom: "#991b1b", groundColor: "#f97316", floorColor: "#290808", markColor: "#fbbf24", sunColor: "#f97316", creature: "Magma Interceptor" },
+  { level: 6, name: "SNOWY MOUNTAIN", subtitle: "Frozen Alpine Peaks", theme: "snow", weather: "snow", skyTop: "#0284c7", skyBottom: "#e0f2fe", groundColor: "#0c4a6e", floorColor: "#38bdf8", markColor: "#ffffff", sunColor: "#e0f2fe", creature: "Cryo Sentinel Drone" },
+  { level: 7, name: "NEON CYBERPUNK", subtitle: "Night Cyber Grid", theme: "city", weather: "rain", skyTop: "#09090b", skyBottom: "#18181b", groundColor: "#000000", floorColor: "#0f172a", markColor: "#ec4899", sunColor: "#00f0ff", creature: "Cyber Enforcer" },
+  { level: 8, name: "QUANTUM MATRIX", subtitle: "Digital Dimension", theme: "matrix", weather: "matrix", skyTop: "#022c22", skyBottom: "#064e3b", groundColor: "#10b981", floorColor: "#022c22", markColor: "#34d399", sunColor: "#10b981", creature: "Glitch Sentinel" },
+  { level: 9, name: "COSMIC NEBULA", subtitle: "Zero-Gravity Orbit", theme: "space", weather: "stars", skyTop: "#09090b", skyBottom: "#311042", groundColor: "#38bdf8", floorColor: "#0f172a", markColor: "#a855f7", sunColor: "#38bdf8", creature: "Orbital Seeker Probe" },
+  { level: 10, name: "ALIEN WORLD", subtitle: "Extraterrestrial Realm", theme: "space", weather: "stars", skyTop: "#2e1065", skyBottom: "#4c1d95", groundColor: "#d946ef", floorColor: "#581c87", markColor: "#a855f7", sunColor: "#f43f5e", creature: "Overlord Goliath" }
 ];
 
 function getBiome(lvl) {
@@ -427,14 +493,14 @@ function spawnBoss(type = "mech") {
 
   if (dom.bossHud) dom.bossHud.classList.remove("hidden");
   $("missionBox")?.classList.add("hidden");
-  if (dom.bossAvatar) dom.bossAvatar.textContent = type === "dragon" ? "🐲" : (type === "alien" ? "👽" : "🤖");
-  if (dom.bossName) dom.bossName.textContent = type === "dragon" ? "MAGMA DRAKE BOSS" : (type === "alien" ? "ALIEN OVERLORD" : "CYBER MECH TITAN");
+  if (dom.bossAvatar) dom.bossAvatar.innerHTML = tacIcon(type === "dragon" ? "dragon" : (type === "alien" ? "alien" : "cyber"), "tac-ico");
+  if (dom.bossName) dom.bossName.textContent = type === "dragon" ? "PYRO-WYVERN SIEGE UNIT" : (type === "alien" ? "ORBITAL DREADNOUGHT" : "CYBER MECH TITAN");
   if (dom.bossHpText) dom.bossHpText.textContent = bossHp + " / " + bossMaxHp + " HP";
   if (dom.bossHpFill) dom.bossHpFill.style.width = "100%";
 
   soundBossRoar();
   triggerScreenShake();
-  showAlert("⚠️ BOSS ENGAGED!", "Defeat the " + (type === "dragon" ? "Drake Dragon" : "Cyber Mech") + "! Dodge projectile attacks & strike back!");
+  showAlert("BOSS ENGAGED", "Engage the " + (type === "dragon" ? "Pyro-Wyvern Unit" : type === "alien" ? "Orbital Dreadnought" : "Cyber Mech Titan") + ". Dodge plasma volleys to counter-strike!");
 }
 
 function damageBoss(amount) {
@@ -464,8 +530,8 @@ function defeatBoss() {
   soundLevelUp();
   triggerScreenShake();
   createParticles(bossX + 40, bossY + 40, 45, "#ffd700");
-  addFloatingText("🎉 BOSS SLAIN! +500 🪙 +350 XP", player.x, player.y - 45, "#ffd700");
-  showAlert("Victory!", "You conquered the Boss! Dropped a Legendary Treasure Chest (+500 🪙, +1 🛹, +350 XP)!");
+  addFloatingText("BOSS NEUTRALIZED +500 CR +350 XP", player.x, player.y - 45, "#ffd700");
+  showAlert("TARGET NEUTRALIZED", "Boss defeated! Recovered +500 Credits, +1 Hoverboard, and +350 XP.");
 }
 
 function updateBoss(ts = 1.0, pRect = null) {
@@ -477,7 +543,6 @@ function updateBoss(ts = 1.0, pRect = null) {
   bossAttackTimer -= ts;
   if (bossAttackTimer <= 0) {
     bossAttackTimer = 160 + Math.random() * 80;
-    // Launch boss projectile (fireball or plasma orb)
     bossProjectiles.push({
       x: bossX,
       y: groundY - 35 - Math.random() * 55,
@@ -486,15 +551,13 @@ function updateBoss(ts = 1.0, pRect = null) {
       type: bossType === "dragon" ? "fireball" : "laser"
     });
     soundBossRoar();
-    addFloatingText("⚠️ INCOMING ATTACK!", bossX - 20, bossY - 15, "#ef4444");
+    addFloatingText("INCOMING VOLLEY!", bossX - 20, bossY - 15, "#ef4444");
   }
 
-  // Update projectiles
   for (let i = bossProjectiles.length - 1; i >= 0; i--) {
     const p = bossProjectiles[i];
     p.x += p.vx * ts;
 
-    // Check collision with player using circle-to-box collision with accurate player hitbox
     if (circleCollision(p, hitbox)) {
       bossProjectiles.splice(i, 1);
       if (hoverboardActive) {
@@ -502,7 +565,7 @@ function updateBoss(ts = 1.0, pRect = null) {
         hoverboardTimer = 0;
         soundSmash();
         triggerScreenShake();
-        addFloatingText("🛹 BOARD SAVED YOU!", player.x, player.y - 30, "#10b981");
+        addFloatingText("BOARD ABSORBED HIT!", player.x, player.y - 30, "#10b981");
       } else if (shieldTimer > 0) {
         shieldTimer = 0;
         soundShieldBreak();
@@ -515,7 +578,7 @@ function updateBoss(ts = 1.0, pRect = null) {
         soundHit();
         triggerScreenShake();
         vibrate(80);
-        addFloatingText("💥 BOSS BLAST! -1 LIFE", player.x, player.y - 30, "#ef4444");
+        addFloatingText("PLASMA IMPACT! -1 HP", player.x, player.y - 30, "#ef4444");
         if (lives <= 0) {
           endGame();
           return;
@@ -524,11 +587,10 @@ function updateBoss(ts = 1.0, pRect = null) {
       continue;
     }
 
-    // Clean dodging projectiles damages boss!
     if (!p.dodged && p.x < player.x - 30) {
       p.dodged = true;
       damageBoss(15);
-      addFloatingText("🎯 CLEAN DODGE! -15 BOSS HP", player.x, player.y - 35, "#38bdf8");
+      addFloatingText("EVASION COUNTER -15 HP", player.x, player.y - 35, "#38bdf8");
     }
 
     if (p.x < -50) {
@@ -536,7 +598,6 @@ function updateBoss(ts = 1.0, pRect = null) {
     }
   }
 
-  // Companion pet attacks boss!
   if (currentPet === "drone" && frame % 120 === 0) {
     damageBoss(6);
     createParticles(bossX + 30, bossY + 30, 8, "#00f0ff");
@@ -544,7 +605,7 @@ function updateBoss(ts = 1.0, pRect = null) {
     damageBoss(18);
     createParticles(bossX + 30, bossY + 30, 14, "#f97316");
     soundSmash();
-    addFloatingText("🐲 DRAKE STRIKE! -18 HP", bossX, bossY - 20, "#f97316");
+    addFloatingText("WYVERN STRIKE -18 HP", bossX, bossY - 20, "#f97316");
   }
 }
 
@@ -552,54 +613,186 @@ function drawBoss() {
   if (!bossActive) return;
 
   ctx.save();
-  // Draw projectiles
+  // Energy projectiles with plasma core
   for (let p of bossProjectiles) {
+    ctx.save();
+    const isFire = p.type === "fireball";
+    const grad = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.radius);
+    grad.addColorStop(0, "#ffffff");
+    grad.addColorStop(0.45, isFire ? "#f97316" : "#ef4444");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-    if (p.type === "fireball") {
-      ctx.fillStyle = "#f97316";
-      ctx.shadowColor = "#f97316";
-    } else {
-      ctx.fillStyle = "#ef4444";
-      ctx.shadowColor = "#ef4444";
-    }
-    ctx.shadowBlur = 12;
+    ctx.arc(p.x, p.y, p.radius * 1.35, 0, Math.PI * 2);
     ctx.fill();
-    ctx.shadowBlur = 0;
+
+    // Motion wake
+    ctx.strokeStyle = isFire ? "rgba(249,115,22,0.7)" : "rgba(239,68,68,0.7)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x + 22, p.y);
+    ctx.stroke();
+    ctx.restore();
   }
 
-  // Draw Boss Chassis
   const bx = bossX;
   const by = bossY;
-  ctx.fillStyle = "rgba(0,0,0,0.3)";
+
+  // Dynamic ground shadow
+  ctx.fillStyle = "rgba(0,0,0,0.38)";
   ctx.beginPath();
-  ctx.ellipse(bx + 40, groundY - 2, 45, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(bx + 40, groundY - 2, 48, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
   if (bossType === "dragon") {
-    ctx.font = "60px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("🐲", bx + 40, by + 50);
+    // PYRO-WYVERN SIEGE UNIT (Articulated Cyber-Dragon)
+    const wingFlap = Math.sin(frame * 0.16) * 16;
+
+    // Swept metallic wing
+    ctx.fillStyle = "#7f1d1d";
+    ctx.beginPath();
+    ctx.moveTo(bx + 42, by + 28);
+    ctx.lineTo(bx + 84, by - 14 + wingFlap);
+    ctx.lineTo(bx + 96, by + 16 + wingFlap * 0.6);
+    ctx.lineTo(bx + 68, by + 38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#f97316";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Armored fuselage
+    const hullGrad = ctx.createLinearGradient(bx + 10, by + 18, bx + 75, by + 62);
+    hullGrad.addColorStop(0, "#1e293b");
+    hullGrad.addColorStop(0.5, "#450a0a");
+    hullGrad.addColorStop(1, "#0f172a");
+    ctx.fillStyle = hullGrad;
+    ctx.beginPath();
+    ctx.moveTo(bx + 6, by + 36);
+    ctx.lineTo(bx + 32, by + 18);
+    ctx.lineTo(bx + 72, by + 24);
+    ctx.lineTo(bx + 82, by + 48);
+    ctx.lineTo(bx + 48, by + 62);
+    ctx.lineTo(bx + 16, by + 54);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Armored jaw & molten plasma core
+    ctx.fillStyle = "#f97316";
+    ctx.shadowColor = "#f97316";
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.moveTo(bx + 4, by + 38);
+    ctx.lineTo(bx + 26, by + 33);
+    ctx.lineTo(bx + 22, by + 45);
+    ctx.closePath();
+    ctx.fill();
+
+    // Targeting optic slit
+    ctx.fillStyle = "#fde047";
+    ctx.fillRect(bx + 22, by + 25, 14, 4);
+    ctx.shadowBlur = 0;
+
+    // Dorsal armor horns
+    ctx.fillStyle = "#cbd5e1";
+    ctx.beginPath();
+    ctx.moveTo(bx + 36, by + 18);
+    ctx.lineTo(bx + 54, by + 4);
+    ctx.lineTo(bx + 48, by + 21);
+    ctx.closePath();
+    ctx.fill();
   } else if (bossType === "alien") {
-    ctx.font = "60px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("👽", bx + 40, by + 50);
+    // ORBITAL DREADNOUGHT CRAFT
+    const pulse = Math.sin(frame * 0.1) * 4;
+
+    // Outer plasma stabilizer ring
+    ctx.strokeStyle = "rgba(168, 85, 247, 0.7)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(bx + 42, by + 38, 44 + pulse * 0.4, 15, -0.1, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Obsidian hull
+    const alienGrad = ctx.createLinearGradient(bx + 10, by + 10, bx + 75, by + 64);
+    alienGrad.addColorStop(0, "#312e81");
+    alienGrad.addColorStop(0.5, "#0f172a");
+    alienGrad.addColorStop(1, "#4c1d95");
+    ctx.fillStyle = alienGrad;
+    ctx.beginPath();
+    ctx.moveTo(bx + 4, by + 38);
+    ctx.lineTo(bx + 32, by + 12);
+    ctx.lineTo(bx + 70, by + 16);
+    ctx.lineTo(bx + 82, by + 38);
+    ctx.lineTo(bx + 68, by + 62);
+    ctx.lineTo(bx + 24, by + 58);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#818cf8";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Glowing plasma eye core
+    ctx.fillStyle = "#ef4444";
+    ctx.shadowColor = "#ef4444";
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(bx + 34, by + 38, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(bx + 32, by + 36, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Twin forward ion emitters
+    ctx.fillStyle = "#00f0ff";
+    ctx.fillRect(bx + 2, by + 28, 12, 4);
+    ctx.fillRect(bx + 2, by + 44, 12, 4);
   } else {
-    // Cyber Titan Mech
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(bx + 10, by + 10, 60, 65);
+    // CYBER MECH TITAN (Heavy Tactical Armor)
+    const mechGrad = ctx.createLinearGradient(bx + 10, by + 8, bx + 72, by + 76);
+    mechGrad.addColorStop(0, "#1e293b");
+    mechGrad.addColorStop(0.5, "#0f172a");
+    mechGrad.addColorStop(1, "#020617");
+
+    // Torso chassis
+    ctx.fillStyle = mechGrad;
+    ctx.fillRect(bx + 12, by + 10, 58, 66);
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx + 12, by + 10, 58, 66);
+
+    // Chest armor plate
     ctx.fillStyle = "#334155";
-    ctx.fillRect(bx + 18, by + 18, 44, 25);
-    // Glowing eye visor
+    ctx.fillRect(bx + 18, by + 18, 46, 26);
+
+    // Glowing crimson targeting visor
     ctx.fillStyle = "#ef4444";
     ctx.shadowColor = "#ef4444";
     ctx.shadowBlur = 14;
-    ctx.fillRect(bx + 24, by + 24, 32, 8);
+    ctx.fillRect(bx + 20, by + 25, 34, 7);
     ctx.shadowBlur = 0;
-    // Shoulder blasters
+
+    // Chest reactor core
+    ctx.fillStyle = "#38bdf8";
+    ctx.shadowColor = "#38bdf8";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(bx + 41, by + 56, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Dual shoulder railguns
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(bx + 2, by + 6, 16, 22);
+    ctx.fillRect(bx + 64, by + 6, 16, 22);
     ctx.fillStyle = "#f59e0b";
-    ctx.fillRect(bx + 4, by + 5, 12, 22);
-    ctx.fillRect(bx + 64, by + 5, 12, 22);
+    ctx.fillRect(bx, by + 10, 6, 5);
+    ctx.fillRect(bx, by + 18, 6, 5);
   }
 
   ctx.restore();
@@ -628,6 +821,8 @@ let boostTimer = 0;
 let slowTimer = 0;
 
 let hasRevivedThisRun = false;
+let runMissionCompleted = false;
+let lastCompletedMissionDesc = "";
 let comboMultiplier = 1;
 let comboTimer = 0;
 
@@ -988,8 +1183,8 @@ function cycleMusicTrack() {
   saveMusicTrack();
   if (musicEnabled) startBGM();
   const track = JUKEBOX_TRACKS[nextIdx];
-  if (dom.hudMusicIcon) dom.hudMusicIcon.textContent = track.icon;
-  addFloatingText("🎵 " + track.name, player.x, player.y - 35, "#38bdf8");
+  if (dom.hudMusicIcon) dom.hudMusicIcon.innerHTML = tacIcon(track.icon, "tac-ico");
+  addFloatingText("BGM: " + track.name, player.x, player.y - 35, "#38bdf8");
 }
 
 function soundThunder() {
@@ -1191,32 +1386,74 @@ function updateDailyBadge() {
 }
 
 function startLoading() {
-  const duration = 3000; // Exactly 3 seconds (00–03 seconds)
-  const startTime = Date.now();
+  const taglines = [
+    "Run Your Way. Rule the Run.",
+    "Run. Rise. Conquer.",
+    "Every Run. A New Adventure.",
+    "Chase the Rush. Own the Run.",
+    "Run Fast. Dream Bigger.",
+    "Beyond the Run.",
+    "The Run Never Ends.",
+    "One Run. Endless Adventure.",
+    "Run Into the Unknown.",
+    "Your Run. Your Legend."
+  ];
+
+  const taglineElement = $("loadingTagline");
+  if (taglineElement) {
+    const lastTagline = localStorage.getItem("asbilyRunnerLastTagline");
+    const availableTaglines = taglines.filter((tagline) => tagline !== lastTagline);
+    const selectedTagline = availableTaglines[Math.floor(Math.random() * availableTaglines.length)];
+    taglineElement.textContent = selectedTagline;
+    localStorage.setItem("asbilyRunnerLastTagline", selectedTagline);
+  }
+
+  const loadingTextEl = $("loadingText");
+  const loadingPercentEl = $("loadingPercent");
+  const loaderFillEl = $("loaderFill");
+
+  const loadingDots = ["LOADING.", "LOADING..", "LOADING..."];
+  let dotIndex = 0;
+
+  if (loadingTextEl) loadingTextEl.textContent = loadingDots[0];
+  const dotsInterval = setInterval(() => {
+    dotIndex = (dotIndex + 1) % loadingDots.length;
+    if (loadingTextEl) loadingTextEl.textContent = loadingDots[dotIndex];
+  }, 500);
+
+  const duration = 3000; // Exactly 3 seconds
+  const startTime = performance.now();
   let completed = false;
 
   const finishLoading = () => {
     if (completed) return;
     completed = true;
-    if (timer) clearInterval(timer);
-    if ($("loadingBar")) $("loadingBar").style.width = "100%";
-    if ($("loadingText")) $("loadingText").textContent = "Ready!";
+    clearInterval(dotsInterval);
+    if (loadingPercentEl) loadingPercentEl.textContent = "100%";
+    if (loaderFillEl) loaderFillEl.style.width = "100%";
+    if (loadingTextEl) loadingTextEl.textContent = "LOADING...";
     showMenu();
   };
 
-  const timer = setInterval(() => {
-    const elapsed = Date.now() - startTime;
-    const progress = Math.min(100, Math.floor((elapsed / duration) * 100));
+  function updateLoading(currentTime) {
+    if (completed) return;
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const percentage = Math.floor(progress * 100);
 
-    if ($("loadingBar")) $("loadingBar").style.width = progress + "%";
-    if ($("loadingText")) $("loadingText").textContent = "Loading... " + progress + "%";
+    if (loadingPercentEl) loadingPercentEl.textContent = percentage + "%";
+    if (loaderFillEl) loaderFillEl.style.width = percentage + "%";
 
-    if (elapsed >= duration) {
+    if (progress < 1) {
+      requestAnimationFrame(updateLoading);
+    } else {
       finishLoading();
     }
-  }, 50);
+  }
 
-  // Guaranteed removal at exactly 3000ms regardless of ad or network state
+  requestAnimationFrame(updateLoading);
+
+  // Guaranteed completion at 3000ms even if requestAnimationFrame is throttled
   setTimeout(finishLoading, duration);
 }
 
@@ -1276,6 +1513,8 @@ function resetGame(startStage = (typeof selectedStartBiome !== "undefined" ? sel
   runPowerupsCollected = 0;
   cleanDodgeStreak = 0;
   hasRevivedThisRun = false;
+  runMissionCompleted = false;
+  lastCompletedMissionDesc = "";
   lastObstacleType = "none";
   lastObstacleSpawnFrame = -100;
 
@@ -1321,13 +1560,13 @@ function resetGame(startStage = (typeof selectedStartBiome !== "undefined" ? sel
   // Character unique start abilities:
   if (currentChar === "speedy") {
     boostTimer = 600; // 10s instant turbo rocket speed boost!
-    addFloatingText("⚡ SPEEDY TURBO START!", player.x, player.y - 35, "#facc15");
+    addFloatingText("TURBO OVERDRIVE ACTIVE", player.x, player.y - 35, "#facc15");
   } else if (currentChar === "ninja") {
-    addFloatingText("🥷 TRIPLE JUMP READY!", player.x, player.y - 35, "#ef4444");
+    addFloatingText("TRIPLE JUMP ONLINE", player.x, player.y - 35, "#ef4444");
   } else if (currentChar === "astronaut") {
-    addFloatingText("👨‍🚀 LOW-GRAVITY READY!", player.x, player.y - 35, "#38bdf8");
+    addFloatingText("LOW-GRAVITY FLIGHT READY", player.x, player.y - 35, "#38bdf8");
   } else if (currentChar === "cyber") {
-    addFloatingText("🤖 AUTO-MAGNET ONLINE!", player.x, player.y - 35, "#00f0ff");
+    addFloatingText("AUTO-MAGNET ONLINE", player.x, player.y - 35, "#00f0ff");
   }
 
   // Headstart upgrade perk!
@@ -1336,7 +1575,7 @@ function resetGame(startStage = (typeof selectedStartBiome !== "undefined" ? sel
     score = 300;
     coins = 35;
     shieldTimer = 240;
-    addFloatingText("🚀 ROCKET HEADSTART!", player.x, player.y - 30, "#ffd700");
+    addFloatingText("ROCKET HEADSTART", player.x, player.y - 30, "#ffd700");
   }
 }
 
@@ -1392,6 +1631,8 @@ function endGame() {
   soundGameOver();
   triggerScreenShake();
 
+  const previousBest = bestScore;
+  const isNewRecord = score > previousBest && score > 0;
   if (score > bestScore) {
     bestScore = score;
     localStorage.setItem("asbilyBestScore", bestScore);
@@ -1408,11 +1649,16 @@ function endGame() {
   gamesPlayed++;
   localStorage.setItem("asbilyGames", gamesPlayed);
 
-  $("finalScore").textContent = score;
-  $("finalCoins").textContent = coins;
-  $("finalDistance").textContent = Math.floor(distance) + "m";
-  $("finalLevel").textContent = `${level} (${currentBiome.name})`;
-  $("finalBest").textContent = bestScore;
+  if ($("finalScore")) $("finalScore").textContent = score.toLocaleString();
+  if ($("finalCoins")) $("finalCoins").textContent = coins.toLocaleString();
+  if ($("finalDistance")) $("finalDistance").textContent = Math.floor(distance) + "m";
+  if ($("finalLevel")) $("finalLevel").textContent = `${level} (${currentBiome.name})`;
+  if ($("finalBest")) $("finalBest").textContent = bestScore.toLocaleString();
+
+  const newRecordBadge = $("newRecordBadge");
+  if (newRecordBadge) {
+    newRecordBadge.style.display = isNewRecord ? "inline-block" : "none";
+  }
 
   const reviveBtn = $("reviveBtn");
   if (reviveBtn) {
@@ -1426,6 +1672,39 @@ function endGame() {
   const earnedXp = Math.floor(distance * 0.4) + (coins * 2) + Math.floor(score / 40);
   addPlayerXp(earnedXp);
   if ($("finalXp")) $("finalXp").textContent = `+${earnedXp} XP`;
+
+  const xpForNextLevel = playerLevel * 250;
+  const xpPct = Math.min(100, Math.floor((playerXp / xpForNextLevel) * 100));
+  if ($("xpProgressText")) $("xpProgressText").textContent = `${playerXp} / ${xpForNextLevel} XP`;
+  if ($("xpBarFill")) {
+    $("xpBarFill").style.width = "0%";
+    setTimeout(() => {
+      if ($("xpBarFill")) $("xpBarFill").style.width = xpPct + "%";
+    }, 300);
+  }
+
+  const missionNameEl = $("gameOverMissionName");
+  const missionStatusEl = $("gameOverMissionStatus");
+  if (missionNameEl && missionStatusEl) {
+    if (runMissionCompleted && lastCompletedMissionDesc) {
+      missionNameEl.textContent = lastCompletedMissionDesc;
+      missionStatusEl.textContent = "COMPLETED";
+      missionStatusEl.className = "mission-status status-completed";
+    } else {
+      const currentMission = MISSIONS_LIST[missionIndex % MISSIONS_LIST.length];
+      if (currentMission) {
+        let currentVal = 0;
+        if (currentMission.type === "coins") currentVal = coins;
+        else if (currentMission.type === "distance") currentVal = Math.floor(distance);
+        else if (currentMission.type === "powerups") currentVal = runPowerupsCollected;
+        else if (currentMission.type === "level") currentVal = level;
+        else if (currentMission.type === "combo") currentVal = comboMultiplier;
+        missionNameEl.textContent = `${currentMission.desc} (${Math.min(currentVal, currentMission.target)}/${currentMission.target})`;
+      }
+      missionStatusEl.textContent = "IN PROGRESS";
+      missionStatusEl.className = "mission-status status-progress";
+    }
+  }
 
   if (dom.bossHud) dom.bossHud.classList.add("hidden");
   if (dom.chaserHud) dom.chaserHud.classList.add("hidden");
@@ -1544,7 +1823,7 @@ function jump() {
     player.velocityY = effectiveBase * 0.84;
 
     createParticles(player.x + player.width / 2, player.y + player.height / 2, 16, "#ef4444");
-    addFloatingText("🥷 TRIPLE JUMP!", player.x, player.y - 25, "#ef4444");
+    addFloatingText("TRIPLE JUMP!", player.x, player.y - 25, "#ef4444");
     soundDoubleJump();
     vibrate(35);
   }
@@ -1763,7 +2042,7 @@ function useHoverboard() {
   saveHoverboards();
   hoverboardActive = true;
   hoverboardTimer = 600;
-  addFloatingText("🛹 HOVERBOARD ACTIVE!", player.x, player.y - 30, "#10b981");
+  addFloatingText("HOVERBOARD ACTIVE", player.x, player.y - 30, "#10b981");
   soundPowerup();
   createParticles(player.x + player.width / 2, player.y + player.height, 14, "#10b981");
   updateUI(true);
@@ -1780,25 +2059,25 @@ function activatePowerup(type) {
   if (type === "shield") {
     shieldTimer = shieldDur;
     shieldHitsRemaining = upgrades.shield >= 4 ? 2 : 1;
-    addFloatingText("SHIELD ON!", player.x, player.y - 25, "#111111");
+    addFloatingText("SHIELD ONLINE", player.x, player.y - 25, "#111111");
     soundPowerup();
   } else if (type === "magnet") {
     magnetTimer = magnetDur;
-    addFloatingText("MAGNET ON!", player.x, player.y - 25, "#111111");
+    addFloatingText("MAGNET ONLINE", player.x, player.y - 25, "#111111");
     soundPowerup();
   } else if (type === "boost") {
     boostTimer = boostDur;
-    addFloatingText("SPEED BOOST!", player.x, player.y - 25, "#111111");
+    addFloatingText("OVERDRIVE BOOST", player.x, player.y - 25, "#111111");
     soundPowerup();
   } else if (type === "slow") {
     slowTimer = slowDur;
-    addFloatingText("⏳ TIME WARP!", player.x, player.y - 25, "#0284c7");
+    addFloatingText("TIME WARP", player.x, player.y - 25, "#0284c7");
     soundSlow();
   } else if (type === "hoverboard") {
     hoverboardActive = true;
     hoverboardTimer = 600;
     hoverboardCount = Math.max(hoverboardCount, 1);
-    addFloatingText("🛹 HOVERBOARD ON!", player.x, player.y - 25, "#10b981");
+    addFloatingText("HOVERBOARD DEPLOYED", player.x, player.y - 25, "#10b981");
     soundPowerup();
   } else if (type === "jetpack") {
     jetpackActive = true;
@@ -1812,26 +2091,26 @@ function activatePowerup(type) {
         collected: false
       });
     }
-    addFloatingText("🚀 JETPACK FLIGHT!", player.x, player.y - 25, "#f59e0b");
+    addFloatingText("JETPACK FLIGHT", player.x, player.y - 25, "#f59e0b");
     soundPowerup();
   } else if (type === "titan") {
     titanActive = true;
     titanTimer = 360;
-    addFloatingText("🧪 MEGA TITAN ACTIVE!", player.x, player.y - 25, "#8b5cf6");
+    addFloatingText("MEGA TITAN ACTIVE", player.x, player.y - 25, "#8b5cf6");
     soundPowerup();
   } else if (type === "freeze") {
     freezeTimer = 420;
-    addFloatingText("❄️ FROST FREEZE!", player.x, player.y - 25, "#38bdf8");
+    addFloatingText("FROST FREEZE", player.x, player.y - 25, "#38bdf8");
     soundSlow();
   } else if (type === "doubleScore") {
     doubleScoreTimer = 480;
-    addFloatingText("2️⃣ DOUBLE SCORE x2!", player.x, player.y - 25, "#eab308");
+    addFloatingText("SCORE MULTIPLIER 2X", player.x, player.y - 25, "#eab308");
     soundPowerup();
   }
 
   if (gameMode === "timeattack") {
     timeAttackRemaining = Math.min(120, timeAttackRemaining + 5);
-    addFloatingText("⏱️ +5s BONUS TIME!", player.x, player.y - 45, "#00f0ff");
+    addFloatingText("+5s BONUS TIME", player.x, player.y - 45, "#00f0ff");
   }
 
   createParticles(player.x + player.width / 2, player.y + player.height / 2, 12);
@@ -1995,8 +2274,8 @@ function drawPet() {
   const pet = PETS[currentPet];
   if (!pet) return;
 
-  const petX = player.x - 32;
-  const petY = player.y - 12 + Math.sin(frame * 0.14) * 8;
+  const petX = player.x - 34;
+  const petY = player.y - 14 + Math.sin(frame * 0.14) * 7;
 
   ctx.save();
   // Active Laser Tractor Beam from Drone to coin
@@ -2014,12 +2293,12 @@ function drawPet() {
     ctx.fill();
   }
 
-  // Blazing Fireball Arc from Dragon to vaporized obstacle
+  // Blazing Plasma Arc from Pyro-Wyvern to vaporized obstacle
   if (currentPet === "dragon" && dragonBlastTarget && dragonBlastTimer > 0) {
-    ctx.strokeStyle = "rgba(249, 115, 22, 0.9)";
+    ctx.strokeStyle = "rgba(249, 115, 22, 0.92)";
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(petX, petY);
+    ctx.moveTo(petX + 10, petY);
     ctx.lineTo(dragonBlastTarget.x, dragonBlastTarget.y);
     ctx.stroke();
 
@@ -2029,17 +2308,94 @@ function drawPet() {
     ctx.fill();
   }
 
-  // Companion avatar with floating animation
-  ctx.font = "26px Arial";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(pet.icon, petX, petY);
-
   // Soft ground shadow
-  ctx.fillStyle = "rgba(0,0,0,0.15)";
+  ctx.fillStyle = "rgba(0,0,0,0.18)";
   ctx.beginPath();
   ctx.ellipse(petX, groundY - 4, 12, 4, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // Palette per tactical companion unit
+  const palette = {
+    drone:   { hull: "#0f172a", trim: "#334155", glow: "#00f0ff" },
+    dragon:  { hull: "#450a0a", trim: "#991b1b", glow: "#f97316" },
+    kitty:   { hull: "#1e1b4b", trim: "#4338ca", glow: "#ec4899" },
+    puppy:   { hull: "#1e293b", trim: "#475569", glow: "#f59e0b" },
+    fox:     { hull: "#431407", trim: "#c2410c", glow: "#fbbf24" },
+    penguin: { hull: "#0c4a6e", trim: "#0284c7", glow: "#38bdf8" },
+    phoenix: { hull: "#451a03", trim: "#d97706", glow: "#fde047" }
+  }[currentPet] || { hull: "#0f172a", trim: "#334155", glow: "#00f0ff" };
+
+  ctx.translate(petX, petY);
+
+  // Engine thruster plume
+  const flameLen = 7 + (frame % 4) * 1.5;
+  ctx.fillStyle = palette.glow;
+  ctx.beginPath();
+  ctx.moveTo(-10, -2);
+  ctx.lineTo(-10 - flameLen, 0);
+  ctx.lineTo(-10, 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Swept tactical wings or rotors
+  if (currentPet === "dragon" || currentPet === "phoenix") {
+    const flap = Math.sin(frame * 0.3) * 5;
+    ctx.fillStyle = palette.trim;
+    ctx.beginPath();
+    ctx.moveTo(-4, -3);
+    ctx.lineTo(-14, -14 + flap);
+    ctx.lineTo(4, -5);
+    ctx.closePath();
+    ctx.fill();
+  } else if (currentPet === "drone") {
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-11, -9);
+    ctx.lineTo(11, -9);
+    ctx.stroke();
+    ctx.fillStyle = (frame % 2 === 0) ? "rgba(0,240,255,0.65)" : "rgba(255,255,255,0.35)";
+    ctx.fillRect(-14, -11, 10, 2);
+    ctx.fillRect(4, -11, 10, 2);
+  } else {
+    // Sleek cyber-ears / dorsal stabilizer fins
+    ctx.fillStyle = palette.trim;
+    ctx.beginPath();
+    ctx.moveTo(-5, -6);
+    ctx.lineTo(-9, -13);
+    ctx.lineTo(0, -7);
+    ctx.moveTo(2, -7);
+    ctx.lineTo(7, -13);
+    ctx.lineTo(8, -5);
+    ctx.fill();
+  }
+
+  // Armored beveled chassis
+  const hullGrad = ctx.createLinearGradient(-12, -9, 12, 9);
+  hullGrad.addColorStop(0, palette.trim);
+  hullGrad.addColorStop(1, palette.hull);
+  ctx.fillStyle = hullGrad;
+  ctx.beginPath();
+  ctx.moveTo(-12, -4);
+  ctx.lineTo(-5, -9);
+  ctx.lineTo(9, -7);
+  ctx.lineTo(14, 0);
+  ctx.lineTo(9, 7);
+  ctx.lineTo(-7, 8);
+  ctx.lineTo(-12, 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.28)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Illuminated tactical optic visor
+  ctx.fillStyle = palette.glow;
+  ctx.shadowColor = palette.glow;
+  ctx.shadowBlur = 8;
+  ctx.fillRect(3, -3, 8, 3);
+  ctx.shadowBlur = 0;
+
   ctx.restore();
 }
 
@@ -2062,8 +2418,11 @@ function drawChaserMonster() {
   ctx.fillRect(chaserX + 10 + legCycle * 8, chaserY + 48, 10, 36 - legCycle * 4);
   ctx.fillRect(chaserX + 34 - legCycle * 8, chaserY + 48, 10, 36 + legCycle * 4);
 
-  // Heavy Armored Mech Torso
-  ctx.fillStyle = "#0f172a";
+  // Heavy Armored Mech Torso with Metallic Gradient
+  const mechGrad = ctx.createLinearGradient(chaserX + 8, chaserY + 16, chaserX + 54, chaserY + 58);
+  mechGrad.addColorStop(0, "#1e293b");
+  mechGrad.addColorStop(1, "#020617");
+  ctx.fillStyle = mechGrad;
   ctx.fillRect(chaserX + 8, chaserY + 16, 46, 42);
   ctx.fillStyle = "#334155";
   ctx.fillRect(chaserX + 12, chaserY + 20, 38, 18);
@@ -2100,11 +2459,11 @@ function drawChaserMonster() {
   ctx.fillStyle = "#ef4444";
   ctx.fillRect(chaserX + 60, chaserY + 28 + Math.sin(frame * 0.15) * 6, 6, 10);
 
-  // Overhead Danger Badge
-  ctx.font = "bold 11px sans-serif";
+  // Tactical Target Lock Badge
+  ctx.font = "900 10px sans-serif";
   ctx.fillStyle = "#ef4444";
   ctx.textAlign = "center";
-  ctx.fillText("👹 MECH BOSS", chaserX + 32, chaserY - 10);
+  ctx.fillText("THREAT // MECH-01", chaserX + 32, chaserY - 10);
   ctx.restore();
 }
 
@@ -2244,7 +2603,7 @@ function update(ts = 1.0) {
   updateWeather(ts);
   updateBoss(ts, playerRect);
 
-  // 🤖 CYBER BOT: Built-in Auto Magnetic Coin Attraction!
+  // CYBER BOT: Built-in Auto Magnetic Coin Attraction
   if (currentChar === "cyber" && coinsObjects.length > 0) {
     for (let c of coinsObjects) {
       const cdx = (player.x + player.width / 2) - c.x;
@@ -2256,7 +2615,7 @@ function update(ts = 1.0) {
     }
   }
 
-  // 🛸 DRONE: Automatic Tractor Beam Coin Harvester!
+  // INTERCEPTOR DRONE: Automatic Tractor Beam Coin Harvester
   droneTargetCoin = null;
   if (currentPet === "drone" && coinsObjects.length > 0) {
     for (let c of coinsObjects) {
@@ -2277,9 +2636,9 @@ function update(ts = 1.0) {
       radius: 11,
       collected: false
     });
-    addFloatingText("🐱 LUCKY COIN!", player.x, player.y - 25, "#f472b6");
+    addFloatingText("RECON CREDIT DROP!", player.x, player.y - 25, "#f472b6");
   } else if (currentPet === "dragon" && obstacles.length > 0) {
-    // 🐉 DRAGON: Periodic projectile and danger defense
+    // PYRO-WYVERN: Periodic projectile and danger defense
     for (let dIdx = 0; dIdx < obstacles.length; dIdx++) {
       const obs = obstacles[dIdx];
       if (obs.x > player.x && obs.x < player.x + 190 && !obs.passed) {
@@ -2289,7 +2648,7 @@ function update(ts = 1.0) {
           dragonBlastTimer = 18;
           createParticles(obs.x + obs.width / 2, obs.y + obs.height / 2, 22, "#f97316");
           soundSmash();
-          addFloatingText("🐲 DRAKE FIREBLAST!", obs.x, obs.y - 20, "#f97316");
+          addFloatingText("WYVERN FIREBLAST!", obs.x, obs.y - 20, "#f97316");
           obstacles.splice(dIdx, 1);
           break;
         }
@@ -2299,7 +2658,7 @@ function update(ts = 1.0) {
   if (dragonCooldown > 0) dragonCooldown -= ts;
   if (dragonBlastTimer > 0) dragonBlastTimer -= ts;
 
-  // 👹 CHASER MONSTER / BOSS RUSH SYSTEM!
+  // CHASER MONSTER / BOSS RUSH SYSTEM
   if (!chaserActive && distance >= 480 && (distance - lastChaserSpawnDist >= 650 || gameMode === "bossrush")) {
     chaserActive = true;
     chaserDistance = 180;
@@ -2308,7 +2667,7 @@ function update(ts = 1.0) {
     soundBossRoar();
     triggerScreenShake();
     dom.chaserHud?.classList.remove("hidden");
-    showAlert("⚠️ BOSS CHASER ALERT!", "Gigantic Cyber Mech is pursuing! Dodge obstacles & run!");
+    showAlert("ALERT: MECH CHASER", "Heavy Cyber Mech pursuing! Maintain velocity & evade obstacles.");
   }
 
   if (chaserActive) {
@@ -2338,13 +2697,13 @@ function update(ts = 1.0) {
         chaserDistance = 110;
         soundSmash();
         triggerScreenShake();
-        addFloatingText("🛹 BOARD SAVED YOU FROM BOSS!", player.x, player.y - 30, "#10b981");
+        addFloatingText("BOARD ABSORBED IMPACT", player.x, player.y - 30, "#10b981");
       } else if (shieldTimer > 0) {
         shieldTimer = 0;
         chaserDistance = 110;
         soundShieldBreak();
         triggerScreenShake();
-        addFloatingText("🛡️ SHIELD BROKE FROM BOSS!", player.x, player.y - 30, "#ef4444");
+        addFloatingText("SHIELD BROKEN", player.x, player.y - 30, "#ef4444");
       } else {
         lives--;
         cleanDodgeStreak = 0;
@@ -2353,7 +2712,7 @@ function update(ts = 1.0) {
         soundHit();
         triggerScreenShake();
         vibrate(90);
-        addFloatingText("👹 BOSS SMASH! -1 LIFE", player.x, player.y - 30, "#ef4444");
+        addFloatingText("MECH IMPACT! -1 VITAL", player.x, player.y - 30, "#ef4444");
         if (lives <= 0) {
           endGame();
           return;
@@ -2372,8 +2731,8 @@ function update(ts = 1.0) {
       localStorage.setItem("asbilyTotalCoins", totalCoins);
       dom.chaserHud?.classList.add("hidden");
       soundLevelUp();
-      addFloatingText("🎉 BOSS OUTRUN! +350 🪙", player.x, player.y - 35, "#ffd700");
-      showAlert("Boss Escaped!", "Incredible reflexes! You outran the Cyber Mech and earned +350 Coins!");
+      addFloatingText("CHASER OUTRUN! +350 CR", player.x, player.y - 35, "#ffd700");
+      showAlert("Pursuit Evaded", "Cyber Mech outrun. Awarded +350 Credits!");
     }
   }
 
@@ -2434,7 +2793,7 @@ function update(ts = 1.0) {
         obstacles.splice(i, 1);
         vibrate(40);
         soundSmash();
-        addFloatingText("💥 TITAN CRUSH! +100", player.x, player.y - 25, "#8b5cf6");
+        addFloatingText("TITAN CRUSH! +100", player.x, player.y - 25, "#8b5cf6");
         score += 100;
         continue;
       }
@@ -2447,7 +2806,7 @@ function update(ts = 1.0) {
         vibrate(50);
         triggerScreenShake();
         soundSmash();
-        addFloatingText("🛹 BOARD SAVED YOU!", player.x, player.y - 30, "#10b981");
+        addFloatingText("BOARD IMPACT ABSORBED", player.x, player.y - 30, "#10b981");
         obstacles.splice(i, 1);
         shieldTimer = 90; // Brief grace period
         continue;
@@ -2459,7 +2818,7 @@ function update(ts = 1.0) {
         createParticles(obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height / 2, 16, "#3b82f6");
         vibrate(40);
         soundSmash();
-        addFloatingText("🛡️ TITAN ARMOR SMASH!", player.x, player.y - 30, "#3b82f6");
+        addFloatingText("TITAN ARMOR SMASH!", player.x, player.y - 30, "#3b82f6");
         obstacles.splice(i, 1);
         continue;
       }
@@ -2470,7 +2829,7 @@ function update(ts = 1.0) {
         obstacles.splice(i, 1);
         vibrate(30);
         soundSmash();
-        addFloatingText("+50 PLOW!", player.x, player.y - 25, "#ffd700");
+        addFloatingText("+50 OVERDRIVE", player.x, player.y - 25, "#ffd700");
         score += 50;
         continue;
       }
@@ -2481,7 +2840,7 @@ function update(ts = 1.0) {
         obstacles.splice(i, 1);
         vibrate(45);
         soundSmash();
-        addFloatingText("💥 SMASH! +50", player.x, player.y - 25, "#d97706");
+        addFloatingText("BREACH! +50", player.x, player.y - 25, "#d97706");
         score += 50;
         continue;
       }
@@ -2512,7 +2871,7 @@ function update(ts = 1.0) {
         obstacles.splice(i, 1);
         vibrate(40);
         soundSmash();
-        addFloatingText("🐲 DRAKE EMERGENCY BLAST!", player.x, player.y - 30, "#f97316");
+        addFloatingText("WYVERN EMERGENCY BLAST", player.x, player.y - 30, "#f97316");
         continue;
       }
 
@@ -2536,7 +2895,7 @@ function update(ts = 1.0) {
         lives = 2;
         shieldTimer = 240;
         soundPowerup();
-        addFloatingText("💚 PHOENIX AUTO-REVIVE!", player.x, player.y - 35, "#10b981");
+        addFloatingText("PHOENIX AUTO-REVIVE!", player.x, player.y - 35, "#10b981");
         vibrate(60);
         continue;
       }
@@ -2555,12 +2914,12 @@ function update(ts = 1.0) {
         if (lives < maxLives) {
           lives++;
           soundHeart();
-          addFloatingText("❤️ ADRENALINE HEAL!", player.x, player.y - 30, "#ef4444");
+          addFloatingText("ADRENALINE RESTORE +1", player.x, player.y - 30, "#ef4444");
         } else {
           shieldTimer = Math.max(shieldTimer, 240);
           shieldHitsRemaining = 1;
           soundPowerup();
-          addFloatingText("🛡️ ADRENALINE SHIELD!", player.x, player.y - 30, "#0284c7");
+          addFloatingText("ADRENALINE SHIELD", player.x, player.y - 30, "#0284c7");
         }
       }
     }
@@ -2607,7 +2966,7 @@ function update(ts = 1.0) {
       comboTimer = 140 + (upgrades.comboLegend - 1) * 40;
 
       createParticles(coin.x, coin.y, 6, "#ffd700");
-      addFloatingText(`+${coinVal} 🪙`, coin.x, coin.y - 10, "#ffd700");
+      addFloatingText(`+${coinVal} CR`, coin.x, coin.y - 10, "#ffd700");
       vibrate(15);
       soundCoin();
     }
@@ -2626,10 +2985,10 @@ function update(ts = 1.0) {
     if (rectangleCollision(playerRect, rect)) {
       if (lives < maxLives) {
         lives++;
-        addFloatingText("❤️ +1 LIFE RESTORED!", player.x, player.y - 30, "#ef4444");
+        addFloatingText("+1 VITAL RESTORED", player.x, player.y - 30, "#ef4444");
       } else {
         score += 300;
-        addFloatingText("+300 MAX LIFE BONUS!", player.x, player.y - 30, "#ef4444");
+        addFloatingText("+300 MAX VITAL BONUS", player.x, player.y - 30, "#ef4444");
       }
       createParticles(heart.x, heart.y, 12, "#ef4444");
       vibrate(40);
@@ -2653,17 +3012,17 @@ function update(ts = 1.0) {
       const luck = Math.random();
       if (luck < 0.35 && lives < maxLives) {
         lives++;
-        addFloatingText("🎁 LUCKY HEAL! +1 ❤️", player.x, player.y - 30, "#ef4444");
+        addFloatingText("CRATE: +1 VITAL", player.x, player.y - 30, "#ef4444");
         soundHeart();
       } else if (luck < 0.65) {
         const bonusCoins = 40 + Math.floor(Math.random() * 50);
         coins += bonusCoins;
-        addFloatingText(`🎁 JACKPOT! +${bonusCoins} 🪙`, player.x, player.y - 30, "#ffd700");
+        addFloatingText(`CRATE: +${bonusCoins} CR`, player.x, player.y - 30, "#ffd700");
         soundPowerup();
       } else {
         shieldTimer = 360;
         slowTimer = 300;
-        addFloatingText("🎁 SUPER BUFF ACTIVE!", player.x, player.y - 30, "#a855f7");
+        addFloatingText("OVERCHARGE BUFF ACTIVE", player.x, player.y - 30, "#a855f7");
         soundPowerup();
       }
 
@@ -2772,6 +3131,9 @@ function checkMissions() {
     soundLevelUp();
     vibrate(60);
 
+    runMissionCompleted = true;
+    lastCompletedMissionDesc = currentMission.desc;
+
     missionIndex++;
     localStorage.setItem("asbilyMissionIdx", missionIndex);
   }
@@ -2864,7 +3226,7 @@ function updateUI(force = false) {
   if (dom.hudHoverboardBtn) {
     dom.hudHoverboardBtn.classList.toggle("active", hoverboardActive);
     if (dom.hudHoverboardCount) {
-      dom.hudHoverboardCount.textContent = `🛹 ${hoverboardCount}`;
+      dom.hudHoverboardCount.textContent = String(hoverboardCount);
     }
   }
 
@@ -2891,7 +3253,7 @@ function updateUI(force = false) {
       else if (currentMission.type === "combo") currentVal = comboMultiplier;
 
       if (dom.missionText) {
-        dom.missionText.textContent = `${currentMission.desc} (${Math.min(currentVal, currentMission.target)}/${currentMission.target}) • +${currentMission.reward}🪙`;
+        dom.missionText.textContent = `${currentMission.desc} (${Math.min(currentVal, currentMission.target)}/${currentMission.target}) • +${currentMission.reward} CR`;
       }
 
       const pct = Math.floor(Math.min(100, (currentVal / currentMission.target) * 100));
@@ -2962,7 +3324,7 @@ function drawBackground() {
 
   const scenerySpeed = frame * speed * 0.15;
 
-  // WORLD 1: 🏙️ CYBERPUNK CITY (Skyscrapers, neon windows, billboards, flying hovercars)
+  // WORLD 1: CYBERPUNK CITY (Skyscrapers, neon windows, billboards, flying hovercars)
   if (b.theme === "city") {
     // Layer 1: Distant dark towers
     ctx.fillStyle = "#090d16";
@@ -3014,7 +3376,7 @@ function drawBackground() {
       ctx.fillRect(carX + 21, carY + 1, 3, 4); // Headlight
     }
   }
-  // WORLD 2: 🏜️ DESERT RUINS & GREAT PYRAMIDS
+  // WORLD 2: DESERT RUINS & GREAT PYRAMIDS
   else if (b.theme === "desert") {
     // Distant Ancient Great Pyramids with 3D lighting!
     for (let px = -160; px < width + 160; px += 220) {
@@ -3067,7 +3429,7 @@ function drawBackground() {
       ctx.fill();
     }
   }
-  // WORLD 3: ❄️ SNOWY MOUNTAIN & ICE PEAKS
+  // WORLD 3: SNOWY MOUNTAIN & ICE PEAKS
   else if (b.theme === "snow") {
     // Jagged alpine mountain peaks
     for (let mx = -140; mx < width + 140; mx += 140) {
@@ -3111,7 +3473,7 @@ function drawBackground() {
       ctx.fill();
     }
   }
-  // WORLD 4: 🌋 MAGMA CAVERNS
+  // WORLD 4: MAGMA CAVERNS
   else if (b.theme === "volcano") {
     ctx.fillStyle = "#1c0a0a";
     for (let px = -120; px < width + 120; px += 110) {
@@ -3124,7 +3486,7 @@ function drawBackground() {
       ctx.fill();
     }
   }
-  // WORLD 5: 🌌 COSMIC NEBULA
+  // WORLD 5: COSMIC NEBULA
   else if (b.theme === "space") {
     ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
     for (let i = 0; i < 20; i++) {
@@ -3140,7 +3502,7 @@ function drawBackground() {
     ctx.lineWidth = 3;
     ctx.stroke();
   }
-  // WORLD 6: 🏛️ GOLDEN TEMPLE
+  // WORLD 6: GOLDEN TEMPLE
   else if (b.theme === "temple") {
     ctx.fillStyle = "#ca8a04";
     for (let colX = -60; colX < width + 60; colX += 90) {
@@ -3149,7 +3511,7 @@ function drawBackground() {
       ctx.fillRect(colX - cOff - 4, groundY - 95, 26, 6);
     }
   }
-  // WORLD 7: 🟩 QUANTUM MATRIX
+  // WORLD 7: QUANTUM MATRIX
   else if (b.theme === "matrix") {
     ctx.fillStyle = "rgba(16, 185, 129, 0.25)";
     ctx.font = "12px monospace";
@@ -3197,18 +3559,25 @@ function getPlayerRimColor(bodyColor) {
 function drawPlayer() {
   const x = player.x;
   const y = player.y;
+  const cx = x + player.width / 2;
   const currentHeight = player.sliding ? player.height * 0.52 : player.height;
+  const feetY = y + currentHeight + (player.sliding ? 0 : 12);
 
-  let bodyColor = "#111111";
-  if (currentChar === "golden") bodyColor = "#d4af37";
-  else if (currentChar === "cyber") bodyColor = "#0f172a";
-  else if (currentChar === "astronaut") bodyColor = "#e2e8f0";
-  else if (currentChar === "titan") bodyColor = "#334155";
-  else if (currentChar === "cybergirl") bodyColor = "#db2777";
-  else if (currentChar === "phoenix") bodyColor = "#d97706";
-  else if (currentChar === "dino") bodyColor = "#047857";
-
-  const rimColor = getPlayerRimColor(bodyColor);
+  // Armor material & visor profile per character
+  const skins = {
+    classic:   { top: "#334155", bot: "#0f172a", trim: "#64748b", visor: "#38bdf8" },
+    speedy:    { top: "#1e293b", bot: "#020617", trim: "#f59e0b", visor: "#facc15" },
+    ninja:     { top: "#1f2937", bot: "#090d16", trim: "#dc2626", visor: "#ef4444" },
+    cyber:     { top: "#1e293b", bot: "#020617", trim: "#0284c7", visor: "#00f0ff" },
+    astronaut: { top: "#f1f5f9", bot: "#94a3b8", trim: "#0284c7", visor: "#fbbf24" },
+    golden:    { top: "#f59e0b", bot: "#78350f", trim: "#fef08a", visor: "#ffffff" },
+    titan:     { top: "#475569", bot: "#0f172a", trim: "#38bdf8", visor: "#38bdf8" },
+    cybergirl: { top: "#be185d", bot: "#500724", trim: "#f472b6", visor: "#00f0ff" },
+    phoenix:   { top: "#ea580c", bot: "#7c2d12", trim: "#fde047", visor: "#fef08a" },
+    dino:      { top: "#059669", bot: "#064e3b", trim: "#34d399", visor: "#facc15" }
+  };
+  const skin = skins[currentChar] || skins.classic;
+  const rimColor = getPlayerRimColor(skin.bot);
 
   // CUSTOM RUNNING TRAIL PARTICLES
   if (gameRunning && !paused && frame % 3 === 0) {
@@ -3216,305 +3585,415 @@ function drawPlayer() {
     createParticles(x - 4, y + currentHeight - 6, 1, trailDef.color);
   }
 
-  // HOVERBOARD UNDER FEET
+  ctx.save();
+
+  // DYNAMIC GROUND SHADOW
+  const airDist = Math.max(0, groundY - feetY);
+  const shadowScale = Math.max(0.32, 1 - airDist / 260);
+  ctx.fillStyle = `rgba(0, 0, 0, ${(0.36 * shadowScale).toFixed(2)})`;
+  ctx.beginPath();
+  ctx.ellipse(cx, groundY + 1, 20 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // MAG-LEV HOVERBOARD UNDER FEET
   if (hoverboardActive) {
-    ctx.save();
-    ctx.fillStyle = "#10b981";
-    ctx.shadowColor = "#34d399";
-    ctx.shadowBlur = 10;
-    const boardY = y + currentHeight + 3;
+    const boardY = y + currentHeight + (player.sliding ? 2 : 9);
+    const hbGrad = ctx.createLinearGradient(x - 14, boardY, x + player.width + 14, boardY + 8);
+    hbGrad.addColorStop(0, "#059669");
+    hbGrad.addColorStop(0.5, "#34d399");
+    hbGrad.addColorStop(1, "#047857");
+    ctx.fillStyle = hbGrad;
+    ctx.shadowColor = "#10b981";
+    ctx.shadowBlur = 12;
     ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(x - 12, boardY, player.width + 24, 7, 4) : ctx.rect(x - 12, boardY, player.width + 24, 7);
+    ctx.moveTo(x - 16, boardY + 2);
+    ctx.lineTo(x - 8, boardY);
+    ctx.lineTo(x + player.width + 14, boardY);
+    ctx.lineTo(x + player.width + 18, boardY + 4);
+    ctx.lineTo(x + player.width + 10, boardY + 7);
+    ctx.lineTo(x - 12, boardY + 7);
+    ctx.closePath();
     ctx.fill();
+    ctx.shadowBlur = 0;
 
-    // Thruster flames
-    ctx.fillStyle = (frame % 4 < 2) ? "#38bdf8" : "#06b6d4";
-    ctx.fillRect(x - 14, boardY + 1, 5, 5);
-    ctx.fillRect(x + player.width + 9, boardY + 1, 5, 5);
-    ctx.restore();
+    // Repulsor flames
+    ctx.fillStyle = (frame % 4 < 2) ? "#38bdf8" : "#00f0ff";
+    ctx.fillRect(x - 20, boardY + 2, 7, 3);
+    ctx.fillRect(x - 2, boardY + 7, 10, 2);
+    ctx.fillRect(x + player.width - 6, boardY + 7, 10, 2);
   }
 
-  // JETPACK BOOSTER
+  // TITANIUM TWIN-TURBINE JETPACK
   if (jetpackActive) {
-    ctx.save();
+    const jpGrad = ctx.createLinearGradient(x - 13, y + 8, x - 2, y + 32);
+    jpGrad.addColorStop(0, "#94a3b8");
+    jpGrad.addColorStop(1, "#334155");
+    ctx.fillStyle = jpGrad;
+    ctx.fillRect(x - 13, y + 8, 11, 24);
     ctx.fillStyle = "#ef4444";
-    ctx.fillRect(x - 11, y + 10, 9, 22);
-    // Exhaust fire
-    ctx.fillStyle = (frame % 4 < 2) ? "#f59e0b" : "#ef4444";
+    ctx.fillRect(x - 12, y + 11, 9, 4);
+    // Multi-stage afterburner flame
+    const jLen = 14 + Math.random() * 10;
+    ctx.fillStyle = "#f97316";
     ctx.beginPath();
-    ctx.moveTo(x - 11, y + 32);
-    ctx.lineTo(x - 6.5, y + 44 + Math.random() * 8);
-    ctx.lineTo(x - 2, y + 32);
+    ctx.moveTo(x - 12, y + 32);
+    ctx.lineTo(x - 7.5, y + 32 + jLen);
+    ctx.lineTo(x - 3, y + 32);
     ctx.fill();
-    ctx.restore();
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath();
+    ctx.moveTo(x - 10, y + 32);
+    ctx.lineTo(x - 7.5, y + 32 + jLen * 0.55);
+    ctx.lineTo(x - 5, y + 32);
+    ctx.fill();
   }
 
-  // MEGA TITAN PULSING AURA
+  // MEGA TITAN PLASMA SHOCK-RING
   if (titanActive) {
-    ctx.save();
-    ctx.strokeStyle = "rgba(168, 85, 247, 0.8)";
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(168, 85, 247, 0.85)";
+    ctx.lineWidth = 3.5;
     ctx.shadowColor = "#a855f7";
     ctx.shadowBlur = 16;
     ctx.beginPath();
-    ctx.arc(x + player.width / 2, y + player.height / 2, 42 + Math.sin(frame * 0.2) * 5, 0, Math.PI * 2);
+    ctx.arc(cx, y + player.height / 2, 42 + Math.sin(frame * 0.2) * 4, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.restore();
+    ctx.shadowBlur = 0;
   }
 
-  // GLIDER PARACHUTE / WING (When gliding in air)
+  // STEALTH DELTA-WING TACTICAL GLIDER
   if (player.gliding) {
-    ctx.save();
-    ctx.fillStyle = "#38bdf8";
+    const gGrad = ctx.createLinearGradient(cx - 32, y - 34, cx + 32, y - 16);
+    gGrad.addColorStop(0, "#0284c7");
+    gGrad.addColorStop(1, "#0f172a");
+    ctx.fillStyle = gGrad;
     ctx.beginPath();
-    ctx.arc(x + player.width / 2, y - 28, 26, Math.PI, 0);
+    ctx.moveTo(cx - 32, y - 22);
+    ctx.lineTo(cx + 4, y - 36);
+    ctx.lineTo(cx + 34, y - 20);
+    ctx.lineTo(cx + 2, y - 24);
+    ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = "#cbd5e1";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(x + player.width / 2 - 24, y - 28);
-    ctx.lineTo(x + player.width / 2, y - 10);
-    ctx.lineTo(x + player.width / 2 + 24, y - 28);
+    ctx.moveTo(cx - 22, y - 22);
+    ctx.lineTo(cx - 2, y + 6);
+    ctx.moveTo(cx + 22, y - 22);
+    ctx.lineTo(cx + 4, y + 6);
     ctx.stroke();
-    ctx.restore();
   }
 
-  /* ADAPTIVE CONTRAST OUTLINE (HEAD & TORSO) */
-  ctx.save();
+  const runPhase = player.jumping ? 0.6 : player.animation * 0.38;
+  const stride = Math.sin(runPhase);
+  const bob = player.sliding ? 0 : Math.abs(Math.cos(runPhase)) * 2.2;
+
+  // BACK LEG (Articulated thigh + knee + shin + armored boot)
+  if (!player.sliding) {
+    const hipX = cx - 2;
+    const hipY = y + currentHeight - 4 - bob;
+    const kneeX = hipX - stride * 8 + 2;
+    const kneeY = hipY + 9;
+    const ankleX = hipX - stride * 13 - 2;
+    const ankleY = hipY + 17;
+
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 7.5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(hipX, hipY);
+    ctx.lineTo(kneeX, kneeY);
+    ctx.lineTo(ankleX, ankleY);
+    ctx.stroke();
+
+    ctx.strokeStyle = skin.bot;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    ctx.fillStyle = skin.trim;
+    ctx.fillRect(ankleX - 2, ankleY - 1, 8, 4);
+  }
+
+  // BACK ARM (Articulated shoulder -> elbow -> gauntlet)
+  if (!player.sliding) {
+    const shX = cx - 2;
+    const shY = y + 15 - bob;
+    const elbX = shX + stride * 7 - 3;
+    const elbY = shY + 8;
+    const handX = elbX + stride * 4 + 5;
+    const handY = elbY + 6;
+
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 6.5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(shX, shY);
+    ctx.lineTo(elbX, elbY);
+    ctx.lineTo(handX, handY);
+    ctx.stroke();
+
+    ctx.strokeStyle = skin.bot;
+    ctx.lineWidth = 4.2;
+    ctx.stroke();
+  }
+
+  // ARMORED TORSO & REACTOR CHESTPLATE
+  const torsoTop = y + 9 - bob;
+  const torsoH = currentHeight - 10;
+  const lean = player.sliding ? -6 : 4;
+
+  const torsoGrad = ctx.createLinearGradient(x + 4, torsoTop, x + player.width - 4, torsoTop + torsoH);
+  torsoGrad.addColorStop(0, skin.top);
+  torsoGrad.addColorStop(1, skin.bot);
+
+  ctx.fillStyle = torsoGrad;
   ctx.strokeStyle = rimColor;
-  ctx.lineWidth = 2.2;
-  ctx.strokeRect(x + 4, y + 9, player.width - 8, currentHeight - 8);
-
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(x + player.width / 2, y - 8, 16, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-
-  /* BODY */
-  ctx.fillStyle = bodyColor;
-  ctx.fillRect(x + 5, y + 10, player.width - 10, currentHeight - 10);
-
-  /* HEAD */
-  ctx.beginPath();
-  ctx.arc(x + player.width / 2, y - 8, 15, 0, Math.PI * 2);
+  ctx.moveTo(x + 6 + lean, torsoTop);
+  ctx.lineTo(x + player.width - 5 + lean, torsoTop + 2);
+  ctx.lineTo(x + player.width - 7, torsoTop + torsoH);
+  ctx.lineTo(x + 7, torsoTop + torsoH);
+  ctx.closePath();
   ctx.fill();
+  ctx.stroke();
 
-  /* DETAILS */
-  if (currentChar === "cyber") {
-    ctx.fillStyle = "#00f0ff";
-    ctx.fillRect(x + player.width / 2 - 2, y - 13, 14, 5);
+  // Chest armor plate + glowing reactor core
+  ctx.fillStyle = skin.trim;
+  ctx.fillRect(x + 9 + lean * 0.6, torsoTop + 5, player.width - 18, 4);
+  ctx.fillStyle = skin.visor;
+  ctx.shadowColor = skin.visor;
+  ctx.shadowBlur = 7;
+  ctx.beginPath();
+  ctx.arc(cx + lean * 0.5 + 3, torsoTop + 13, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // TACTICAL HELMET / HEADGEAR WITH VISOR OPTIC
+  const headX = cx + lean * 0.75;
+  const headY = y - 6 - bob;
+  const headGrad = ctx.createLinearGradient(headX - 13, headY - 13, headX + 13, headY + 13);
+  headGrad.addColorStop(0, skin.top);
+  headGrad.addColorStop(1, skin.bot);
+
+  ctx.fillStyle = headGrad;
+  ctx.strokeStyle = rimColor;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(headX - 12, headY + 6);
+  ctx.lineTo(headX - 13, headY - 6);
+  ctx.lineTo(headX - 5, headY - 13);
+  ctx.lineTo(headX + 10, headY - 12);
+  ctx.lineTo(headX + 14, headY - 2);
+  ctx.lineTo(headX + 11, headY + 9);
+  ctx.lineTo(headX - 8, headY + 9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Illuminated Tactical Visor Slit (No cartoon dot eyes)
+  ctx.fillStyle = skin.visor;
+  ctx.shadowColor = skin.visor;
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.moveTo(headX - 1, headY - 5);
+  ctx.lineTo(headX + 13, headY - 4);
+  ctx.lineTo(headX + 12, headY + 1);
+  ctx.lineTo(headX + 1, headY + 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Character-specific tactical gear details
+  if (currentChar === "ninja") {
+    ctx.fillStyle = "#dc2626";
+    ctx.fillRect(headX - 13, headY - 8, 25, 4);
+    ctx.beginPath();
+    ctx.moveTo(headX - 12, headY - 6);
+    ctx.lineTo(headX - 27, headY - 8 + Math.sin(player.animation * 0.4) * 5);
+    ctx.lineTo(headX - 23, headY + 1 + Math.sin(player.animation * 0.4) * 5);
+    ctx.closePath();
+    ctx.fill();
   } else if (currentChar === "golden") {
-    ctx.fillStyle = "#ffd700";
+    ctx.fillStyle = "#fef08a";
     ctx.beginPath();
-    ctx.moveTo(x + player.width / 2 - 8, y - 22);
-    ctx.lineTo(x + player.width / 2 - 4, y - 18);
-    ctx.lineTo(x + player.width / 2, y - 24);
-    ctx.lineTo(x + player.width / 2 + 4, y - 18);
-    ctx.lineTo(x + player.width / 2 + 8, y - 22);
-    ctx.lineTo(x + player.width / 2 + 8, y - 16);
-    ctx.lineTo(x + player.width / 2 - 8, y - 16);
+    ctx.moveTo(headX - 6, headY - 13);
+    ctx.lineTo(headX, headY - 21);
+    ctx.lineTo(headX + 7, headY - 12);
     ctx.closePath();
     ctx.fill();
-
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(x + player.width / 2 + 5, y - 11, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (currentChar === "ninja") {
-    ctx.fillStyle = "#e63946";
-    ctx.fillRect(x + 2, y + 6, player.width - 4, 5);
-    ctx.beginPath();
-    ctx.moveTo(x + 4, y + 8);
-    ctx.lineTo(x - 14, y + 6 + Math.sin(player.animation * 0.4) * 4);
-    ctx.lineTo(x - 10, y + 14 + Math.sin(player.animation * 0.4) * 4);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(x + player.width / 2 + 3, y - 11, 4, 2.5);
-  } else if (currentChar === "astronaut") {
-    ctx.fillStyle = "#0284c7";
-    ctx.beginPath();
-    ctx.arc(x + player.width / 2 + 3, y - 8, 9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(x + player.width / 2 + 4, y - 11, 3, 3);
-  } else if (currentChar === "titan") {
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(x + player.width / 2 - 2, y - 12, 13, 4);
-    ctx.fillStyle = "#64748b";
-    ctx.fillRect(x + 3, y + 12, player.width - 6, 6);
-  } else if (currentChar === "cybergirl") {
-    ctx.fillStyle = "#f472b6";
-    ctx.beginPath();
-    ctx.arc(x + player.width / 2 - 8, y - 16, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(x + player.width / 2 + 5, y - 11, 2.5, 0, Math.PI * 2);
-    ctx.fill();
+  } else if (currentChar === "cyber" || currentChar === "titan") {
+    ctx.fillStyle = skin.visor;
+    ctx.fillRect(headX - 11, headY - 17, 3, 6);
   } else if (currentChar === "phoenix") {
-    ctx.fillStyle = "#ea580c";
+    ctx.fillStyle = "#f97316";
     ctx.beginPath();
-    ctx.moveTo(x + player.width / 2 - 6, y - 16);
-    ctx.lineTo(x + player.width / 2 - 2, y - 26);
-    ctx.lineTo(x + player.width / 2 + 4, y - 18);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(x + player.width / 2 + 5, y - 11, 2.5, 0, Math.PI * 2);
+    ctx.moveTo(headX - 8, headY - 12);
+    ctx.lineTo(headX - 20, headY - 20);
+    ctx.lineTo(headX + 2, headY - 13);
+    ctx.closePath();
     ctx.fill();
   } else if (currentChar === "dino") {
-    ctx.fillStyle = "#10b981";
+    ctx.fillStyle = "#34d399";
     for (let sp = 0; sp < 3; sp++) {
       ctx.beginPath();
-      ctx.moveTo(x + 2, y + 12 + sp * 8);
-      ctx.lineTo(x - 5, y + 16 + sp * 8);
-      ctx.lineTo(x + 2, y + 20 + sp * 8);
+      ctx.moveTo(x + 4, torsoTop + 3 + sp * 9);
+      ctx.lineTo(x - 5, torsoTop + 7 + sp * 9);
+      ctx.lineTo(x + 4, torsoTop + 11 + sp * 9);
       ctx.fill();
     }
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(x + player.width / 2 + 5, y - 11, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(x + player.width / 2 + 5, y - 11, 2.5, 0, Math.PI * 2);
-    ctx.fill();
   }
 
-  /* ARMS WITH ADAPTIVE CONTRAST OUTLINE */
-  ctx.lineCap = "round";
-
+  // FRONT LEG (Articulated or Extended Slide)
   if (player.sliding) {
-    // Contrast underlay
     ctx.strokeStyle = rimColor;
     ctx.lineWidth = 7.5;
+    ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(x + 10, y + 22);
-    ctx.lineTo(x - 5, y + 28);
+    ctx.moveTo(x + player.width - 8, y + currentHeight - 4);
+    ctx.lineTo(x + player.width + 14, y + currentHeight + 2);
+    ctx.stroke();
+    ctx.strokeStyle = skin.top;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.fillStyle = skin.trim;
+    ctx.fillRect(x + player.width + 10, y + currentHeight - 2, 7, 5);
+  } else {
+    const hipX = cx + 2;
+    const hipY = y + currentHeight - 4 - bob;
+    const kneeX = hipX + stride * 8 + 3;
+    const kneeY = hipY + 9;
+    const ankleX = hipX + stride * 13;
+    const ankleY = hipY + 17;
+
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 7.5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(hipX, hipY);
+    ctx.lineTo(kneeX, kneeY);
+    ctx.lineTo(ankleX, ankleY);
     ctx.stroke();
 
-    // Foreground arm
-    ctx.strokeStyle = bodyColor;
+    ctx.strokeStyle = skin.top;
     ctx.lineWidth = 5;
+    ctx.stroke();
+
+    ctx.fillStyle = skin.trim;
+    ctx.fillRect(ankleX - 2, ankleY - 1, 9, 4);
+  }
+
+  // FRONT ARM (Articulated)
+  if (player.sliding) {
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 6.5;
+    ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(x + 10, y + 22);
-    ctx.lineTo(x - 5, y + 28);
+    ctx.moveTo(x + 9, y + 17);
+    ctx.lineTo(x - 7, y + 23);
+    ctx.stroke();
+    ctx.strokeStyle = skin.top;
+    ctx.lineWidth = 4.2;
     ctx.stroke();
   } else {
-    const arm = Math.sin(player.animation * 0.35) * 7;
-    // Contrast underlay for both arms
+    const shX = cx + 2 + lean * 0.4;
+    const shY = y + 14 - bob;
+    const elbX = shX - stride * 7 - 2;
+    const elbY = shY + 8;
+    const handX = elbX - stride * 4 + 6;
+    const handY = elbY + 5;
+
     ctx.strokeStyle = rimColor;
-    ctx.lineWidth = 7.5;
+    ctx.lineWidth = 6.5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
     ctx.beginPath();
-    ctx.moveTo(x + 8, y + 20);
-    ctx.lineTo(x - 3, y + 28 + arm);
+    ctx.moveTo(shX, shY);
+    ctx.lineTo(elbX, elbY);
+    ctx.lineTo(handX, handY);
     ctx.stroke();
 
-    ctx.beginPath();
-    ctx.moveTo(x + player.width - 8, y + 20);
-    ctx.lineTo(x + player.width + 3, y + 28 - arm);
+    ctx.strokeStyle = skin.top;
+    ctx.lineWidth = 4.2;
     ctx.stroke();
 
-    // Foreground arms
-    ctx.strokeStyle = bodyColor;
-    ctx.lineWidth = 5;
+    // Shoulder pauldron
+    ctx.fillStyle = skin.trim;
     ctx.beginPath();
-    ctx.moveTo(x + 8, y + 20);
-    ctx.lineTo(x - 3, y + 28 + arm);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(x + player.width - 8, y + 20);
-    ctx.lineTo(x + player.width + 3, y + 28 - arm);
-    ctx.stroke();
+    ctx.arc(shX, shY, 4.2, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  /* LEGS WITH ADAPTIVE CONTRAST OUTLINE */
-  if (!player.sliding) {
-    const leg = player.jumping ? 0 : Math.sin(player.animation * 0.35) * 6;
-    // Contrast underlay
-    ctx.strokeStyle = rimColor;
-    ctx.lineWidth = 7.5;
-    ctx.beginPath();
-    ctx.moveTo(x + 13, y + currentHeight);
-    ctx.lineTo(x + 8 + leg, y + currentHeight + 14);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(x + player.width - 13, y + currentHeight);
-    ctx.lineTo(x + player.width - 8 - leg, y + currentHeight + 14);
-    ctx.stroke();
-
-    // Foreground legs
-    ctx.strokeStyle = bodyColor;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(x + 13, y + currentHeight);
-    ctx.lineTo(x + 8 + leg, y + currentHeight + 14);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(x + player.width - 13, y + currentHeight);
-    ctx.lineTo(x + player.width - 8 - leg, y + currentHeight + 14);
-    ctx.stroke();
-  }
-
-  /* SHIELD EFFECT */
+  // SEGMENTED HEX ENERGY SHIELD
   if (shieldTimer > 0) {
-    ctx.strokeStyle = upgrades.shield >= 4 ? "#0284c7" : "#111111";
-    ctx.lineWidth = 3.5;
+    const shieldCol = upgrades.shield >= 4 ? "#38bdf8" : "#0ea5e9";
+    ctx.strokeStyle = shieldCol;
+    ctx.shadowColor = shieldCol;
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(x + player.width / 2, y + player.height / 2, 38, 0, Math.PI * 2);
+    ctx.arc(cx, y + player.height / 2, 38, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+    ctx.fill();
+    ctx.shadowBlur = 0;
   }
 
-  /* SPEED BOOST TRAIL */
+  // SUPERSONIC BOOST SHOCK-LINES
   if (boostTimer > 0) {
-    ctx.strokeStyle = currentChar === "cyber" ? "rgba(0, 240, 255, 0.4)" : "rgba(17, 17, 17, 0.25)";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(0, 240, 255, 0.55)";
+    ctx.lineWidth = 2.5;
     for (let i = 1; i <= 3; i++) {
       ctx.beginPath();
-      ctx.moveTo(x - i * 12, y + 16 + i * 7);
-      ctx.lineTo(x - i * 28, y + 16 + i * 7);
+      ctx.moveTo(x - i * 12, y + 10 + i * 9);
+      ctx.lineTo(x - i * 32, y + 10 + i * 9);
       ctx.stroke();
     }
   }
+
+  ctx.restore();
 }
 
 /* =========================================================
-   CANVAS RENDERING: OBSTACLES (FAIR HANGING BOX & WIRES)
+   CANVAS RENDERING: OBSTACLES (METALLIC BARRIERS & DRONES)
 ========================================================= */
 function drawObstacles() {
   obstacles.forEach((obstacle) => {
-    ctx.fillStyle = "#111111";
+    ctx.save();
 
     if (obstacle.type === "hanging") {
-      // Elevated platform crate: solid walkable top surface & slide clearance underneath
+      // Metallic elevated platform crate
+      const pGrad = ctx.createLinearGradient(obstacle.x, obstacle.y, obstacle.x, obstacle.y + obstacle.height);
+      pGrad.addColorStop(0, "#334155");
+      pGrad.addColorStop(1, "#0f172a");
+      ctx.fillStyle = pGrad;
       ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
 
-      // Bright landing top platform strip (indicates safe walkable surface)
+      // Walkable top rail
       ctx.fillStyle = "#38bdf8";
       ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, 4);
 
-      // Warning hazard stripes
+      // Hazard chevrons
       ctx.fillStyle = "#f59e0b";
-      for (let sx = obstacle.x + 4; sx < obstacle.x + obstacle.width - 6; sx += 10) {
-        ctx.fillRect(sx, obstacle.y + 6, 5, obstacle.height - 10);
+      for (let sx = obstacle.x + 5; sx < obstacle.x + obstacle.width - 7; sx += 10) {
+        ctx.fillRect(sx, obstacle.y + 7, 5, obstacle.height - 11);
       }
 
-      // Amber warning beacon
+      // Beacon strobe
       ctx.fillStyle = frame % 20 < 10 ? "#ef4444" : "#fbbf24";
       ctx.beginPath();
       ctx.arc(obstacle.x + obstacle.width / 2, obstacle.y + 7, 3, 0, Math.PI * 2);
       ctx.fill();
 
-      // Thin cable from ceiling (purely visual)
-      ctx.strokeStyle = "rgba(100, 116, 139, 0.8)";
-      ctx.lineWidth = 1.5;
+      // Ceiling support cable
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.75)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(obstacle.x + obstacle.width / 2, 0);
       ctx.lineTo(obstacle.x + obstacle.width / 2, obstacle.y);
@@ -3522,49 +4001,109 @@ function drawObstacles() {
 
     } else if (obstacle.type === "creature") {
       const cy = obstacle.y + Math.sin(frame * 0.15) * 5;
+      const dcx = obstacle.x + obstacle.width / 2;
+      const dcy = cy + obstacle.height / 2;
 
-      ctx.fillStyle = currentBiome.theme === "volcano" ? "#ef4444" : "#1e293b";
+      // Angular Recon Drone fuselage
+      const dGrad = ctx.createLinearGradient(obstacle.x, cy, obstacle.x + obstacle.width, cy + obstacle.height);
+      dGrad.addColorStop(0, currentBiome.theme === "volcano" ? "#991b1b" : "#334155");
+      dGrad.addColorStop(1, "#020617");
+      ctx.fillStyle = dGrad;
       ctx.beginPath();
-      ctx.ellipse(obstacle.x + obstacle.width / 2, cy + obstacle.height / 2, obstacle.width / 2, obstacle.height / 2.5, 0, 0, Math.PI * 2);
+      ctx.moveTo(obstacle.x, dcy);
+      ctx.lineTo(obstacle.x + 12, cy + 4);
+      ctx.lineTo(obstacle.x + obstacle.width - 6, cy + 4);
+      ctx.lineTo(obstacle.x + obstacle.width, dcy);
+      ctx.lineTo(obstacle.x + obstacle.width - 8, cy + obstacle.height - 4);
+      ctx.lineTo(obstacle.x + 12, cy + obstacle.height - 4);
+      ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.25)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
 
-      ctx.fillStyle = currentBiome.theme === "matrix" ? "#34d399" : (currentBiome.theme === "volcano" ? "#fbbf24" : "#00f0ff");
+      // Scanner optic lens
+      const lensCol = currentBiome.theme === "matrix" ? "#34d399" : (currentBiome.theme === "volcano" ? "#fbbf24" : "#ef4444");
+      ctx.fillStyle = lensCol;
+      ctx.shadowColor = lensCol;
+      ctx.shadowBlur = 8;
       ctx.beginPath();
-      ctx.arc(obstacle.x + 12, cy + obstacle.height / 2, 4, 0, Math.PI * 2);
+      ctx.arc(obstacle.x + 12, dcy, 4.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.shadowBlur = 0;
 
-      ctx.strokeStyle = "#ffffff";
+      // Twin high-speed rotor blur
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.85)";
       ctx.lineWidth = 2;
+      const rSpan = (frame % 2 === 0) ? 14 : 9;
       ctx.beginPath();
-      ctx.moveTo(obstacle.x + obstacle.width / 2, cy);
-      ctx.lineTo(obstacle.x + obstacle.width + 6, cy - 8 + Math.sin(frame * 0.3) * 6);
+      ctx.moveTo(dcx - rSpan, cy + 1);
+      ctx.lineTo(dcx + rSpan, cy + 1);
       ctx.stroke();
 
     } else {
+      // Metallic Reinforced Ground Barrier / Monolith
+      const bGrad = ctx.createLinearGradient(obstacle.x, obstacle.y, obstacle.x + obstacle.width, obstacle.y + obstacle.height);
+      bGrad.addColorStop(0, "#334155");
+      bGrad.addColorStop(1, "#0f172a");
+      ctx.fillStyle = bGrad;
       ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(obstacle.x + 6, obstacle.y + 7, obstacle.width - 12, 4);
+
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(obstacle.x + 0.5, obstacle.y + 0.5, obstacle.width - 1, obstacle.height - 1);
+
+      // Glowing laser warning bar
+      ctx.fillStyle = "#ef4444";
+      ctx.shadowColor = "#ef4444";
+      ctx.shadowBlur = 6;
+      ctx.fillRect(obstacle.x + 4, obstacle.y + 6, obstacle.width - 8, 4);
+      ctx.shadowBlur = 0;
+
+      // Steel rivets
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(obstacle.x + 4, obstacle.y + obstacle.height - 8, 3, 3);
+      ctx.fillRect(obstacle.x + obstacle.width - 7, obstacle.y + obstacle.height - 8, 3, 3);
     }
+
+    ctx.restore();
   });
 }
 
 function drawCoins() {
   coinsObjects.forEach((coin) => {
+    const spinScale = Math.max(0.28, Math.abs(Math.cos(frame * 0.1 + coin.x * 0.02)));
+    const rx = coin.radius * spinScale;
+    const ry = coin.radius;
+
+    ctx.save();
+    ctx.translate(coin.x, coin.y);
+
+    // Metallic rim
     ctx.beginPath();
-    ctx.arc(coin.x, coin.y, coin.radius, 0, Math.PI * 2);
-    ctx.fillStyle = "#f59e0b";
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#d97706";
     ctx.fill();
 
+    // Inner gold face
     ctx.beginPath();
-    ctx.arc(coin.x, coin.y, coin.radius - 3, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, Math.max(1.5, rx - 2.2), ry - 2.2, 0, 0, Math.PI * 2);
     ctx.fillStyle = "#fbbf24";
     ctx.fill();
 
-    ctx.fillStyle = "#d97706";
-    ctx.font = "bold 10px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("¢", coin.x, coin.y);
+    // Specular crest diamond
+    if (rx > 4) {
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath();
+      ctx.moveTo(0, -4.5);
+      ctx.lineTo(rx * 0.42, 0);
+      ctx.lineTo(0, 4.5);
+      ctx.lineTo(-rx * 0.42, 0);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.restore();
   });
 }
 
@@ -3573,17 +4112,30 @@ function drawHearts() {
     ctx.save();
     ctx.translate(h.x, h.y);
 
-    ctx.fillStyle = "#ef4444";
+    // Hexagonal Vital Core module
+    ctx.fillStyle = "#dc2626";
+    ctx.shadowColor = "#ef4444";
+    ctx.shadowBlur = 10;
     ctx.beginPath();
-    ctx.moveTo(0, 4);
-    ctx.bezierCurveTo(-12, -10, -14, 4, 0, 16);
-    ctx.bezierCurveTo(14, 4, 12, -10, 0, 4);
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i - Math.PI / 6;
+      const px = Math.cos(a) * 12;
+      const py = Math.sin(a) * 12;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
     ctx.fill();
+    ctx.shadowBlur = 0;
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
-    ctx.beginPath();
-    ctx.arc(-4, -2, 2.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.strokeStyle = "#fca5a5";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Crisp medical vital cross
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-2, -6, 4, 12);
+    ctx.fillRect(-6, -2, 12, 4);
 
     ctx.restore();
   });
@@ -3591,37 +4143,168 @@ function drawHearts() {
 
 function drawMysteryBoxes() {
   mysteryBoxes.forEach((box) => {
-    ctx.fillStyle = "#8b5cf6";
+    ctx.save();
+    const s = box.size;
+    const cx = box.x + s / 2;
+    const cy = box.y + s / 2;
+
+    // Titanium armored supply crate
+    const cGrad = ctx.createLinearGradient(box.x, box.y, box.x + s, box.y + s);
+    cGrad.addColorStop(0, "#4c1d95");
+    cGrad.addColorStop(1, "#1e1b4b");
+    ctx.fillStyle = cGrad;
     ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(box.x, box.y, box.size, box.size, 6) : ctx.rect(box.x, box.y, box.size, box.size);
+    ctx.roundRect ? ctx.roundRect(box.x, box.y, s, s, 5) : ctx.rect(box.x, box.y, s, s);
     ctx.fill();
 
-    ctx.fillStyle = "#fbbf24";
-    ctx.fillRect(box.x + box.size / 2 - 2, box.y, 4, box.size);
-    ctx.fillRect(box.x, box.y + box.size / 2 - 2, box.size, 4);
+    ctx.strokeStyle = "#a78bfa";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 12px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("?", box.x + box.size / 2, box.y + box.size / 2);
+    // Cross bracing
+    ctx.fillStyle = "#6d28d9";
+    ctx.fillRect(cx - 2, box.y + 2, 4, s - 4);
+    ctx.fillRect(box.x + 2, cy - 2, s - 4, 4);
+
+    // Glowing Energy Lock Core
+    ctx.fillStyle = "#38bdf8";
+    ctx.shadowColor = "#38bdf8";
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 5);
+    ctx.lineTo(cx + 5, cy);
+    ctx.lineTo(cx, cy + 5);
+    ctx.lineTo(cx - 5, cy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.restore();
   });
 }
 
 function drawPowerups() {
+  const colors = {
+    shield: "#0ea5e9",
+    magnet: "#ec4899",
+    boost: "#f59e0b",
+    slow: "#06b6d4",
+    hoverboard: "#10b981",
+    jetpack: "#f97316",
+    titan: "#8b5cf6",
+    freeze: "#38bdf8",
+    doubleScore: "#eab308"
+  };
+
   powerupItems.forEach((p) => {
-    ctx.fillStyle = "#111111";
+    ctx.save();
+    const s = p.size;
+    const cx = p.x + s / 2;
+    const cy = p.y + s / 2;
+    const accent = colors[p.type] || "#38bdf8";
+
+    // Dark tactical housing with glowing rim
+    ctx.fillStyle = "#0f172a";
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 10;
     ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(p.x, p.y, p.size, p.size, 6) : ctx.rect(p.x, p.y, p.size, p.size);
+    ctx.roundRect ? ctx.roundRect(p.x, p.y, s, s, 6) : ctx.rect(p.x, p.y, s, s);
     ctx.fill();
+    ctx.shadowBlur = 0;
 
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Vector glyph per tactical power-core
+    ctx.strokeStyle = "#ffffff";
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 15px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
 
-    const icon = p.type === "shield" ? "🛡" : p.type === "magnet" ? "🧲" : (p.type === "boost" ? "⚡" : p.type === "slow" ? "⏳" : p.type === "hoverboard" ? "🛹" : p.type === "jetpack" ? "🚀" : "🧪");
-    ctx.fillText(icon, p.x + p.size / 2, p.y + p.size / 2);
+    if (p.type === "shield") {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 7);
+      ctx.lineTo(cx + 6, cy - 4);
+      ctx.lineTo(cx + 5, cy + 3);
+      ctx.lineTo(cx, cy + 7);
+      ctx.lineTo(cx - 5, cy + 3);
+      ctx.lineTo(cx - 6, cy - 4);
+      ctx.closePath();
+      ctx.stroke();
+    } else if (p.type === "magnet") {
+      ctx.beginPath();
+      ctx.arc(cx, cy - 1, 5, Math.PI, 0, false);
+      ctx.moveTo(cx - 5, cy - 1);
+      ctx.lineTo(cx - 5, cy + 5);
+      ctx.moveTo(cx + 5, cy - 1);
+      ctx.lineTo(cx + 5, cy + 5);
+      ctx.stroke();
+    } else if (p.type === "boost") {
+      ctx.beginPath();
+      ctx.moveTo(cx + 2, cy - 7);
+      ctx.lineTo(cx - 4, cy + 1);
+      ctx.lineTo(cx, cy + 1);
+      ctx.lineTo(cx - 2, cy + 7);
+      ctx.lineTo(cx + 4, cy - 1);
+      ctx.lineTo(cx, cy - 1);
+      ctx.closePath();
+      ctx.fill();
+    } else if (p.type === "slow") {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+      ctx.moveTo(cx, cy - 3);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + 3, cy + 2);
+      ctx.stroke();
+    } else if (p.type === "hoverboard") {
+      ctx.beginPath();
+      ctx.moveTo(cx - 7, cy + 2);
+      ctx.lineTo(cx + 7, cy + 2);
+      ctx.lineTo(cx + 5, cy + 5);
+      ctx.lineTo(cx - 5, cy + 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx - 4, cy - 3);
+      ctx.lineTo(cx, cy - 6);
+      ctx.lineTo(cx + 4, cy - 3);
+      ctx.stroke();
+    } else if (p.type === "jetpack") {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 7);
+      ctx.lineTo(cx + 5, cy + 4);
+      ctx.lineTo(cx, cy + 1);
+      ctx.lineTo(cx - 5, cy + 4);
+      ctx.closePath();
+      ctx.fill();
+    } else if (p.type === "freeze") {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 7); ctx.lineTo(cx, cy + 7);
+      ctx.moveTo(cx - 7, cy); ctx.lineTo(cx + 7, cy);
+      ctx.moveTo(cx - 5, cy - 5); ctx.lineTo(cx + 5, cy + 5);
+      ctx.moveTo(cx + 5, cy - 5); ctx.lineTo(cx - 5, cy + 5);
+      ctx.stroke();
+    } else if (p.type === "doubleScore") {
+      ctx.font = "900 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("2X", cx, cy + 1);
+    } else {
+      // Titan Hexagon Core
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 7);
+      ctx.lineTo(cx + 6, cy - 3);
+      ctx.lineTo(cx + 6, cy + 3);
+      ctx.lineTo(cx, cy + 7);
+      ctx.lineTo(cx - 6, cy + 3);
+      ctx.lineTo(cx - 6, cy - 3);
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    ctx.restore();
   });
 }
 
@@ -3734,28 +4417,28 @@ function getDiscountMultiplier() {
 
 const UPGRADES_CONFIG = [
   // SURVIVAL
-  { id: "maxLives", name: "❤️ Max Health Hearts", cat: "survival", max: 5, costs: [0, 300, 600, 1100, 1800], desc: "Start every run with up to 7 hearts for ultimate endurance." },
-  { id: "shield", name: "🛡️ Shield Armor", cat: "survival", max: 5, costs: [0, 120, 250, 500, 900], desc: "Extended duration; absorbs 2 full hits before breaking at Lv 4+." },
-  { id: "autoRevive", name: "💚 Auto-Revive Phoenix", cat: "survival", boolean: true, cost: 480, desc: "Automatically resurrects with 2 hearts once per run for FREE!" },
-  { id: "slowReflex", name: "⏳ Slow-Mo Reflexes", cat: "survival", max: 4, costs: [0, 150, 320, 650], desc: "Extends Time Warp duration and expands dodging reflex time." },
-  { id: "nearMissCharge", name: "🛡️ Near-Miss Reflector", cat: "survival", max: 3, costs: [0, 180, 420], desc: "Grazing obstacles awards +50 score and recharges your shield!" },
+  { id: "maxLives", name: "Vital Capacity Core", icon: "heart", cat: "survival", max: 5, costs: [0, 300, 600, 1100, 1800], desc: "Start every run with up to 7 vitals for maximum endurance." },
+  { id: "shield", name: "Reactive Shield Armor", icon: "shield", cat: "survival", max: 5, costs: [0, 120, 250, 500, 900], desc: "Extended duration; absorbs 2 full impacts before breaking at Lv 4+." },
+  { id: "autoRevive", name: "Phoenix Auto-Revive", icon: "phoenix", cat: "survival", boolean: true, cost: 480, desc: "Automatically resurrects with 2 vitals once per run." },
+  { id: "slowReflex", name: "Chrono Reflex Matrix", icon: "clock", cat: "survival", max: 4, costs: [0, 150, 320, 650], desc: "Extends Time Warp duration and expands tactical reaction window." },
+  { id: "nearMissCharge", name: "Near-Miss Reflector", icon: "shield", cat: "survival", max: 3, costs: [0, 180, 420], desc: "Grazing obstacles awards +50 score and recharges your shield." },
 
   // COINS & LOOT
-  { id: "magnet", name: "🧲 Coin Magnet Power", cat: "coins", max: 5, costs: [0, 100, 200, 400, 750], desc: "Increases coin pull radius up to 600px and suction speed." },
-  { id: "multiplier", name: "🪙 Coin Multiplier", cat: "coins", max: 5, costs: [0, 150, 300, 600, 1200], desc: "Increases coins earned per pickup from 1x up to 5x!" },
-  { id: "passiveVacuum", name: "🌀 Ambient Vacuum", cat: "coins", max: 4, costs: [0, 140, 300, 650], desc: "Permanent ambient magnetic field pulls coins within 200px." },
-  { id: "coinFrenzy", name: "🌟 Coin Rush Frenzy", cat: "coins", boolean: true, cost: 450, desc: "Every 40 coins collected unleashes a 5-second golden coin shower!" },
-  { id: "luckyRadar", name: "🎁 Lucky Box Radar", cat: "coins", max: 3, costs: [0, 180, 380], desc: "Increases spawn chance of Mystery Boxes and Health Hearts." },
-  { id: "discountCard", name: "💰 Golden Discount Card", cat: "coins", max: 3, costs: [0, 220, 500], desc: "Permanently slashes all upgrade shop costs by 15%, 25%, 35%!" },
+  { id: "magnet", name: "Credit Magnet Array", icon: "magnet", cat: "coins", max: 5, costs: [0, 100, 200, 400, 750], desc: "Increases credit pull radius up to 600px and attraction velocity." },
+  { id: "multiplier", name: "Credit Multiplier", icon: "coin", cat: "coins", max: 5, costs: [0, 150, 300, 600, 1200], desc: "Increases credits earned per pickup from 1x up to 5x." },
+  { id: "passiveVacuum", name: "Ambient Field Vacuum", icon: "target", cat: "coins", max: 4, costs: [0, 140, 300, 650], desc: "Permanent ambient magnetic field pulls credits within 200px." },
+  { id: "coinFrenzy", name: "Credit Rush Protocol", icon: "bolt", cat: "coins", boolean: true, cost: 450, desc: "Every 40 credits collected unleashes a 5-second bonus shower." },
+  { id: "luckyRadar", name: "Supply Crate Radar", icon: "mystery", cat: "coins", max: 3, costs: [0, 180, 380], desc: "Increases spawn rate of Supply Crates and Vital Cores." },
+  { id: "discountCard", name: "Tactical Trade Pass", icon: "diamond", cat: "coins", max: 3, costs: [0, 220, 500], desc: "Permanently reduces upgrade armory costs by 15%, 25%, 35%." },
 
   // AGILITY & MOVEMENT
-  { id: "doubleJump", name: "✨ Double Jump Ability", cat: "agility", boolean: true, cost: 250, desc: "Perform an acrobatic second leap mid-air to clear obstacles." },
-  { id: "glider", name: "🪂 Parachute Glider Wing", cat: "agility", boolean: true, cost: 320, desc: "Hold finger or swipe up in mid-air to float gently over danger." },
-  { id: "highJump", name: "🦘 High Leap Spring", cat: "agility", max: 3, costs: [0, 160, 360], desc: "Increases jump height by up to 35% for effortless clearance." },
-  { id: "boxSmasher", name: "💥 Demolition Smasher", cat: "agility", boolean: true, cost: 380, desc: "Sliding directly crushes ground boxes for +50 bonus score!" },
-  { id: "boost", name: "⚡ Boost Overdrive", cat: "agility", max: 5, costs: [0, 100, 220, 450, 800], desc: "Controlled turbo speed, complete invincibility, and 2x score." },
-  { id: "headstart", name: "🚀 Rocket Headstart", cat: "agility", boolean: true, cost: 420, desc: "Launch 250m ahead into the stage with free +35 coins!" },
-  { id: "comboLegend", name: "💫 Combo Legend", cat: "agility", max: 4, costs: [0, 180, 400, 850], desc: "Increases maximum combo multiplier up to 12x with slower decay." }
+  { id: "doubleJump", name: "Dual Thruster Jump", icon: "boost", cat: "agility", boolean: true, cost: 250, desc: "Perform an aerodynamic second leap mid-air to clear barriers." },
+  { id: "glider", name: "Delta Wing Glider", icon: "board", cat: "agility", boolean: true, cost: 320, desc: "Hold input in mid-air to deploy stealth delta-wing glide." },
+  { id: "highJump", name: "Kinetic Leap Servos", icon: "rocket", cat: "agility", max: 3, costs: [0, 160, 360], desc: "Increases jump altitude by up to 35% for high clearance." },
+  { id: "boxSmasher", name: "Breach Slide Ram", icon: "bolt", cat: "agility", boolean: true, cost: 380, desc: "Sliding directly breaches ground barriers for +50 bonus score." },
+  { id: "boost", name: "Overdrive Thrusters", icon: "rocket", cat: "agility", max: 5, costs: [0, 100, 220, 450, 800], desc: "Controlled turbo velocity, invulnerability, and 2x score." },
+  { id: "headstart", name: "Rocket Headstart", icon: "rocket", cat: "agility", boolean: true, cost: 420, desc: "Launch 250m ahead into the sector with +35 starting credits." },
+  { id: "comboLegend", name: "Combo Matrix Core", icon: "star", cat: "agility", max: 4, costs: [0, 180, 400, 850], desc: "Increases maximum combo multiplier up to 12x with slower decay." }
 ];
 
 function updateUpgradeBadge() {
@@ -3811,14 +4494,14 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
       cardsHtml += `
         <div class="upgrade-card">
           <div class="upgrade-header">
-            <span class="upgrade-title">${item.name}</span>
-            <span class="upgrade-title">${isUnlocked ? '✅' : '🔒'}</span>
+            <span class="upgrade-title">${tacIcon(item.icon || "bolt", "tac-ico-sm")} ${item.name}</span>
+            <span class="upgrade-title">${isUnlocked ? tacIcon("check", "tac-ico-sm") : tacIcon("lock", "tac-ico-sm")}</span>
           </div>
           <div class="upgrade-desc">${item.desc}</div>
           <div class="upgrade-action-row">
             <span>${isUnlocked ? 'Unlocked' : 'Locked'}</span>
             <button class="upgrade-btn" data-upg-bool="${item.id}" data-cost="${finalCost}" ${isUnlocked ? 'disabled' : ''}>
-              ${isUnlocked ? 'UNLOCKED' : `UNLOCK (${finalCost} 🪙)`}
+              ${isUnlocked ? 'UNLOCKED' : `UNLOCK (${finalCost} CR)`}
             </button>
           </div>
         </div>
@@ -3832,14 +4515,14 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
       cardsHtml += `
         <div class="upgrade-card">
           <div class="upgrade-header">
-            <span class="upgrade-title">${item.name}</span>
+            <span class="upgrade-title">${tacIcon(item.icon || "bolt", "tac-ico-sm")} ${item.name}</span>
             ${renderDots(curLvl, item.max)}
           </div>
           <div class="upgrade-desc">${item.desc}</div>
           <div class="upgrade-action-row">
             <span>Level ${curLvl}/${item.max}</span>
             <button class="upgrade-btn" data-upg-tier="${item.id}" data-cost="${finalCost}" ${isMax ? 'disabled' : ''}>
-              ${isMax ? 'MAX LEVEL' : `UPGRADE (${finalCost} 🪙)`}
+              ${isMax ? 'MAX LEVEL' : `UPGRADE (${finalCost} CR)`}
             </button>
           </div>
         </div>
@@ -3849,17 +4532,17 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
 
   const html = `
     <div class="shop-coins-header">
-      <span>Total Coins:</span>
-      <strong>${totalCoins} 🪙</strong>
+      <span>Total Credits:</span>
+      <strong>${totalCoins.toLocaleString()} CR</strong>
       ${discount < 1.0 ? `<small style="color:#ffd700; margin-left:6px;">(-${Math.round((1 - discount) * 100)}% Discount)</small>` : ''}
     </div>
 
     <!-- CATEGORY TABS -->
     <div class="upgrade-tabs">
-      <button class="tab-btn ${selectedTab === 'all' ? 'active' : ''}" data-tab="all">🌟 ALL (18)</button>
-      <button class="tab-btn ${selectedTab === 'survival' ? 'active' : ''}" data-tab="survival">🛡️ SURVIVAL (5)</button>
-      <button class="tab-btn ${selectedTab === 'coins' ? 'active' : ''}" data-tab="coins">🪙 COINS (6)</button>
-      <button class="tab-btn ${selectedTab === 'agility' ? 'active' : ''}" data-tab="agility">⚡ AGILITY (7)</button>
+      <button class="tab-btn ${selectedTab === 'all' ? 'active' : ''}" data-tab="all">${tacIcon("star", "tac-ico-sm")} ALL (18)</button>
+      <button class="tab-btn ${selectedTab === 'survival' ? 'active' : ''}" data-tab="survival">${tacIcon("shield", "tac-ico-sm")} SURVIVAL (5)</button>
+      <button class="tab-btn ${selectedTab === 'coins' ? 'active' : ''}" data-tab="coins">${tacIcon("coin", "tac-ico-sm")} CREDITS (6)</button>
+      <button class="tab-btn ${selectedTab === 'agility' ? 'active' : ''}" data-tab="agility">${tacIcon("bolt", "tac-ico-sm")} AGILITY (7)</button>
     </div>
 
     <div class="upgrades-list">
@@ -3867,7 +4550,7 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
     </div>
   `;
 
-  openModal("⚡ Upgrades & Power", html);
+  openModal("Upgrades & Armory", html);
 
   // Bind category tabs
   document.querySelectorAll("[data-tab]").forEach(btn => {
@@ -3930,19 +4613,19 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
 }
 
 /* =========================================================
-   👤 CHARACTERS & TRAILS WARDROBE
+   CHARACTERS & TRAILS WARDROBE
 ========================================================= */
 let characterTab = "chars"; // "chars" or "trails"
 
 function showCharacters() {
   let tabsHtml = `
     <div class="shop-tabs">
-      <button class="tab-btn ${characterTab === 'chars' ? 'active' : ''}" id="tabChars">👤 RUNNERS</button>
-      <button class="tab-btn ${characterTab === 'trails' ? 'active' : ''}" id="tabTrails">✨ TRAILS</button>
+      <button class="tab-btn ${characterTab === 'chars' ? 'active' : ''}" id="tabChars">${tacIcon("runner", "tac-ico-sm")} RUNNERS</button>
+      <button class="tab-btn ${characterTab === 'trails' ? 'active' : ''}" id="tabTrails">${tacIcon("bolt", "tac-ico-sm")} TRAILS</button>
     </div>
     <div class="shop-coins-header">
-      <span>Total Coins:</span>
-      <strong>${totalCoins} 🪙</strong>
+      <span>Total Credits:</span>
+      <strong>${totalCoins.toLocaleString()} CR</strong>
     </div>
   `;
 
@@ -3955,7 +4638,7 @@ function showCharacters() {
 
       tabsHtml += `
         <div class="char-card ${isSelected ? 'selected' : ''}">
-          <div class="char-avatar-box">${char.icon}</div>
+          <div class="char-avatar-box">${tacIcon(char.icon, "tac-ico-lg")}</div>
           <div class="char-info">
             <div class="char-name">${char.name}</div>
             <div class="char-perk">${char.perk}</div>
@@ -3965,7 +4648,7 @@ function showCharacters() {
               ? '<button class="char-btn active-btn">ACTIVE</button>'
               : isUnlocked
               ? `<button class="char-btn equip-btn" data-char="${char.id}">EQUIP</button>`
-              : `<button class="char-btn unlock-btn" data-unlock="${char.id}">UNLOCK (${char.cost}🪙)</button>`
+              : `<button class="char-btn unlock-btn" data-unlock="${char.id}">UNLOCK (${char.cost} CR)</button>`
           }
         </div>
       `;
@@ -3987,7 +4670,7 @@ function showCharacters() {
     tabsHtml += `</div>`;
   }
 
-  openModal("👤 Characters & Wardrobe", tabsHtml);
+  openModal("Exo-Units & Trails", tabsHtml);
 
   $("tabChars")?.addEventListener("click", () => {
     characterTab = "chars";
@@ -4042,13 +4725,13 @@ function showCharacters() {
 }
 
 /* =========================================================
-   🐾 COMPANION PETS & DRONES
+   COMPANION DRONES & TACTICAL UNITS
 ========================================================= */
 function showPets() {
   let html = `
     <div class="shop-coins-header">
-      <span>Total Coins:</span>
-      <strong>${totalCoins} 🪙</strong>
+      <span>Total Credits:</span>
+      <strong>${totalCoins.toLocaleString()} CR</strong>
     </div>
     <div class="pets-grid">
   `;
@@ -4060,7 +4743,7 @@ function showPets() {
 
     html += `
       <div class="pet-card ${isSelected ? 'selected' : ''}">
-        <div class="pet-avatar-box">${pet.icon}</div>
+        <div class="pet-avatar-box">${tacIcon(pet.icon, "tac-ico-lg")}</div>
         <div class="pet-info">
           <div class="pet-name">${pet.name}</div>
           <div class="pet-perk">${pet.perk}</div>
@@ -4070,14 +4753,14 @@ function showPets() {
             ? '<button class="char-btn active-btn">ACTIVE</button>'
             : isUnlocked
             ? `<button class="char-btn equip-btn" data-pet="${pet.id}">EQUIP</button>`
-            : `<button class="char-btn unlock-btn" data-unlock-pet="${pet.id}">UNLOCK (${pet.cost}🪙)</button>`
+            : `<button class="char-btn unlock-btn" data-unlock-pet="${pet.id}">UNLOCK (${pet.cost} CR)</button>`
         }
       </div>
     `;
   }
   html += `</div>`;
 
-  openModal("🐾 Companion Pets & Drones", html);
+  openModal("Companion Drones & Units", html);
 
   document.querySelectorAll("[data-pet]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -4110,17 +4793,17 @@ function showPets() {
 }
 
 /* =========================================================
-   🎡 LUCKY SPIN WHEEL
+   TACTICAL SPIN WHEEL
 ========================================================= */
 const WHEEL_PRIZES = [
-  { text: "100 🪙", type: "coins", val: 100, color: "#3b82f6" },
-  { text: "🛹 Hoverboard", type: "board", val: 1, color: "#10b981" },
-  { text: "250 🪙", type: "coins", val: 250, color: "#f59e0b" },
-  { text: "🎁 Mystery Box", type: "mystery", val: 1, color: "#8b5cf6" },
-  { text: "500 🪙", type: "coins", val: 500, color: "#ec4899" },
-  { text: "🛡️ Max Shield", type: "shield", val: 1, color: "#06b6d4" },
-  { text: "💎 1,000 JACKPOT!", type: "coins", val: 1000, color: "#eab308" },
-  { text: "🐾 150 Snack", type: "coins", val: 150, color: "#6366f1" }
+  { text: "100 CR", type: "coins", val: 100, color: "#3b82f6" },
+  { text: "Hoverboard", type: "board", val: 1, color: "#10b981" },
+  { text: "250 CR", type: "coins", val: 250, color: "#f59e0b" },
+  { text: "Supply Crate", type: "mystery", val: 1, color: "#8b5cf6" },
+  { text: "500 CR", type: "coins", val: 500, color: "#ec4899" },
+  { text: "Max Shield", type: "shield", val: 1, color: "#06b6d4" },
+  { text: "1,000 JACKPOT", type: "coins", val: 1000, color: "#eab308" },
+  { text: "150 Bonus", type: "coins", val: 150, color: "#6366f1" }
 ];
 
 let isWheelSpinning = false;
@@ -4138,17 +4821,17 @@ function showLuckySpin() {
 
       <div class="wheel-action-box">
         <button id="spinActionBtn" class="spin-btn-action" ${isWheelSpinning ? 'disabled' : ''}>
-          ${isFree ? '🎡 FREE SPIN!' : '🎡 SPIN (50 🪙)'}
+          ${isFree ? 'FREE SPIN' : 'SPIN (50 CR)'}
         </button>
         <small style="color: #334155; font-size: 12px; font-weight: 600;">
-          ${isFree ? 'Free spin available now!' : 'Next free spin in 2 hours or spin with 50 coins'}
+          ${isFree ? 'Free spin available now!' : 'Next free spin in 2 hours or spin with 50 credits'}
         </small>
         <div id="wheelResultBox"></div>
       </div>
     </div>
   `;
 
-  openModal("🎡 Lucky Spin Wheel", html);
+  openModal("Lucky Spin Wheel", html);
 
   renderWheel(wheelRotation);
 
@@ -4276,10 +4959,17 @@ function renderWheel(rotation) {
   wctx.stroke();
 
   wctx.fillStyle = "#ffd700";
-  wctx.font = "bold 13px Arial";
-  wctx.textAlign = "center";
-  wctx.textBaseline = "middle";
-  wctx.fillText("★", 0, 1);
+  wctx.beginPath();
+  wctx.moveTo(0, -8);
+  wctx.lineTo(2.5, -2.5);
+  wctx.lineTo(8, 0);
+  wctx.lineTo(2.5, 2.5);
+  wctx.lineTo(0, 8);
+  wctx.lineTo(-2.5, 2.5);
+  wctx.lineTo(-8, 0);
+  wctx.lineTo(-2.5, -2.5);
+  wctx.closePath();
+  wctx.fill();
 
   wctx.restore();
 }
@@ -4305,7 +4995,7 @@ function handleWheelWin(prize) {
   if (resBox) {
     resBox.innerHTML = `
       <div class="wheel-win-alert">
-        🎉 You won: <strong>${prize.text}</strong>!
+        Awarded: <strong>${prize.text}</strong>
       </div>
     `;
   }
@@ -4320,12 +5010,12 @@ function updateSpinBadge() {
 }
 
 /* =========================================================
-   🎵 JUKEBOX SOUNDTRACK SELECTOR
+   JUKEBOX SOUNDTRACK SELECTOR
 ========================================================= */
 function showJukebox() {
   let html = `
     <p style="font-size: 13px; color: #334155; font-weight: 500; margin-bottom: 12px;">
-      Select your favorite synthesized soundtrack to play during your runs:
+      Select your synthesized soundtrack for deployment runs:
     </p>
     <div class="jukebox-list">
   `;
@@ -4334,7 +5024,7 @@ function showJukebox() {
     const isActive = activeMusicTrack === track.id;
     html += `
       <div class="track-card ${isActive ? 'active-track' : ''}" data-track="${track.id}">
-        <div class="track-icon">${track.icon}</div>
+        <div class="track-icon">${tacIcon(track.icon, "tac-ico")}</div>
         <div class="track-info">
           <div class="track-title">${track.name}</div>
           <div class="track-style">${track.style}</div>
@@ -4348,7 +5038,7 @@ function showJukebox() {
 
   html += `</div>`;
 
-  openModal("🎵 In-Game Jukebox", html);
+  openModal("In-Game Jukebox", html);
 
   document.querySelectorAll("[data-track]").forEach((card) => {
     card.addEventListener("click", () => {
@@ -4365,7 +5055,7 @@ function showJukebox() {
 }
 
 /* =========================================================
-   🎁 7-DAY DAILY LOGIN REWARDS MODAL
+   7-DAY DAILY LOGIN REWARDS MODAL
 ========================================================= */
 function showDailyRewards() {
   const todayKey = getTodayDateKey();
@@ -4380,7 +5070,7 @@ function showDailyRewards() {
 
     grid += '<div class="daily-day-card ' + (isPast ? 'claimed' : '') + ' ' + (isCurrent ? 'today' : '') + ' ' + (isLocked ? 'locked' : '') + ' ' + (isJackpot ? 'jackpot-day' : '') + '">' +
       '<span class="daily-day-num">DAY ' + rew.day + '</span>' +
-      '<div class="daily-reward-icon">' + rew.icon + '</div>' +
+      '<div class="daily-reward-icon">' + tacIcon(rew.icon, "tac-ico-lg") + '</div>' +
       '<span class="daily-reward-val">' + rew.text + '</span>' +
     '</div>';
   });
@@ -4388,9 +5078,9 @@ function showDailyRewards() {
 
   const btnHtml = isClaimedToday
     ? '<button class="daily-claim-btn" disabled>COME BACK TOMORROW FOR DAY ' + ((dailyLoginDay % 7) + 1) + '</button>'
-    : '<button id="dailyClaimNowBtn" class="daily-claim-btn">🎁 CLAIM DAY ' + dailyLoginDay + ' REWARD!</button>';
+    : '<button id="dailyClaimNowBtn" class="daily-claim-btn">CLAIM DAY ' + dailyLoginDay + ' REWARD</button>';
 
-  openModal("🎁 7-Day Login Rewards", 
+  openModal("7-Day Login Rewards", 
     '<p style="font-size:12px; color:#334155; font-weight:600; margin-top:-6px;">' +
       'Log in every day to claim free coins, hoverboards, super boosters, and the Day 7 1,000 Coin JACKPOT!' +
     '</p>' +
@@ -4440,7 +5130,7 @@ function showDailyRewards() {
 }
 
 /* =========================================================
-   🎯 MISSIONS & 3 DAILY QUESTS MODAL
+   MISSIONS & 3 DAILY QUESTS MODAL
 ========================================================= */
 let missionsTab = "daily";
 
@@ -4462,7 +5152,7 @@ function checkDailyQuests() {
       q.notified = true;
       updated = true;
       soundLevelUp();
-      addFloatingText("🎯 QUEST READY!", player.x, player.y - 35, "#ffd700");
+      addFloatingText("QUEST COMPLETE", player.x, player.y - 35, "#ffd700");
     }
   }
   if (updated) saveDailyQuests();
@@ -4472,19 +5162,19 @@ function showMissions() {
   initDailyQuests();
 
   let html = '<div class="missions-tabs">' +
-    '<button class="tab-btn ' + (missionsTab === "daily" ? "active" : "") + '" id="tabDailyMissions">📅 3 DAILY QUESTS</button>' +
-    '<button class="tab-btn ' + (missionsTab === "lifetime" ? "active" : "") + '" id="tabLifetimeMissions">🌟 LIFETIME MISSIONS</button>' +
+    '<button class="tab-btn ' + (missionsTab === "daily" ? "active" : "") + '" id="tabDailyMissions">' + tacIcon("target", "tac-ico-sm") + ' 3 DAILY QUESTS</button>' +
+    '<button class="tab-btn ' + (missionsTab === "lifetime" ? "active" : "") + '" id="tabLifetimeMissions">' + tacIcon("star", "tac-ico-sm") + ' LIFETIME MISSIONS</button>' +
   '</div>';
 
   if (missionsTab === "daily") {
-    html += '<div style="font-size:12px; color:#334155; font-weight:600; margin-bottom:10px;">Three fresh challenges generated daily. Complete them for coins and trophies!</div>';
+    html += '<div style="font-size:12px; color:#334155; font-weight:600; margin-bottom:10px;">Three fresh challenges generated daily. Complete them for credits and trophies!</div>';
     dailyQuests.forEach((q) => {
       const isDone = q.progress >= q.target;
       const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
       html += '<div class="quest-item">' +
         '<div class="quest-header">' +
           '<span>' + q.title + '</span>' +
-          '<span style="color:#b45309; font-weight:900;">+' + q.reward + ' 🪙</span>' +
+          '<span style="color:#b45309; font-weight:900;">+' + q.reward + ' CR</span>' +
         '</div>' +
         '<small style="color:#334155; font-size:12px; font-weight:600;">' + q.desc + '</small>' +
         '<div class="quest-bar">' +
@@ -4495,7 +5185,7 @@ function showMissions() {
           (q.claimed
             ? '<button class="claim-btn claimed" disabled>CLAIMED</button>'
             : isDone
-            ? '<button class="claim-btn" data-claim-quest="' + q.id + '">CLAIM +' + q.reward + '🪙</button>'
+            ? '<button class="claim-btn" data-claim-quest="' + q.id + '">CLAIM +' + q.reward + ' CR</button>'
             : '<span style="color:#334155; font-weight:800; font-size:11px; background:#f1f5f9; padding:2px 7px; border-radius:6px; border:1px solid #cbd5e1;">IN PROGRESS</span>'
           ) +
         '</div>' +
@@ -4505,17 +5195,18 @@ function showMissions() {
     MISSIONS_LIST.forEach((m, idx) => {
       const isDone = idx < missionIndex;
       const isCurrent = idx === (missionIndex % MISSIONS_LIST.length);
+      const statusIcon = isDone ? tacIcon("check", "tac-ico-sm") : (isCurrent ? tacIcon("target", "tac-ico-sm") : tacIcon("lock", "tac-ico-sm"));
       html += '<div class="modal-row" style="' + (isCurrent ? 'border: 2px solid #111111;' : '') + '">' +
         '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-          '<strong>' + (isDone ? "✅ " : isCurrent ? "👉 " : "🔒 ") + m.desc + '</strong>' +
-          '<span style="font-size:12px; font-weight:800; color:#d97706;">+' + m.reward + ' 🪙</span>' +
+          '<strong style="display:inline-flex;align-items:center;gap:6px;">' + statusIcon + ' ' + m.desc + '</strong>' +
+          '<span style="font-size:12px; font-weight:800; color:#d97706;">+' + m.reward + ' CR</span>' +
         '</div>' +
         '<small>' + (isDone ? "Completed" : isCurrent ? "Active Mission" : "Upcoming") + '</small>' +
       '</div>';
     });
   }
 
-  openModal("🎯 Missions & Quests", html);
+  openModal("Missions & Quests", html);
 
   $("tabDailyMissions")?.addEventListener("click", () => {
     missionsTab = "daily";
@@ -4546,16 +5237,16 @@ function showMissions() {
 }
 
 /* =========================================================
-   🏆 ACHIEVEMENTS & TROPHY BADGES (BRONZE, SILVER, GOLD, DIAMOND)
+   ACHIEVEMENTS & TROPHY BADGES (BRONZE, SILVER, GOLD, DIAMOND)
 ========================================================= */
 const ACHIEVEMENTS_DATA = [
-  { id: "air_master", title: "Air Master", desc: "Perform 50 Double/Triple Jumps in air", medal: "silver", badge: "🥈 SILVER", reward: 300, req: () => runJumpsCount >= 50 },
-  { id: "coin_king", title: "Coin King", desc: "Accumulate 5,000 total gold coins", medal: "gold", badge: "🥇 GOLD", reward: 600, req: () => totalCoins >= 5000 },
-  { id: "invincible", title: "Invincible Runner", desc: "Run 1,200m+ without taking any damage", medal: "diamond", badge: "💎 DIAMOND", reward: 800, req: () => cleanRunDistance >= 1200 || bestDistance >= 1200 },
-  { id: "chaser_slayer", title: "Monster Mech Slayer", desc: "Successfully outrun the Giant Cyber Mech Chaser", medal: "gold", badge: "🥇 GOLD", reward: 400, req: () => outrunBossCount >= 1 },
-  { id: "world_traveler", title: "World Explorer", desc: "Reach Stage 3 (Snowy Peaks) or beyond", medal: "silver", badge: "🥈 SILVER", reward: 350, req: () => bestDistance >= 1200 },
-  { id: "pet_whisperer", title: "Companion Master", desc: "Equip a Drone or Dragon pet companion", medal: "bronze", badge: "🥉 BRONZE", reward: 200, req: () => currentPet !== "none" },
-  { id: "first_run", title: "First Steps", desc: "Play your first game", medal: "bronze", badge: "🥉 BRONZE", reward: 100, req: () => gamesPlayed >= 1 }
+  { id: "air_master", title: "Air Master", desc: "Perform 50 Double/Triple Jumps in air", medal: "silver", badge: "SILVER", reward: 300, req: () => runJumpsCount >= 50 },
+  { id: "coin_king", title: "Credit Magnate", desc: "Accumulate 5,000 total credits", medal: "gold", badge: "GOLD", reward: 600, req: () => totalCoins >= 5000 },
+  { id: "invincible", title: "Invincible Runner", desc: "Run 1,200m+ without taking any damage", medal: "diamond", badge: "DIAMOND", reward: 800, req: () => cleanRunDistance >= 1200 || bestDistance >= 1200 },
+  { id: "chaser_slayer", title: "Mech Slayer", desc: "Successfully outrun the Heavy Cyber Mech Chaser", medal: "gold", badge: "GOLD", reward: 400, req: () => outrunBossCount >= 1 },
+  { id: "world_traveler", title: "Sector Explorer", desc: "Reach Stage 3 (Desert Ruins) or beyond", medal: "silver", badge: "SILVER", reward: 350, req: () => bestDistance >= 1200 },
+  { id: "pet_whisperer", title: "Tactical Operator", desc: "Equip a Drone or Wyvern companion unit", medal: "bronze", badge: "BRONZE", reward: 200, req: () => currentPet !== "none" },
+  { id: "first_run", title: "First Deployment", desc: "Complete your first run", medal: "bronze", badge: "BRONZE", reward: 100, req: () => gamesPlayed >= 1 }
 ];
 
 function showAchievements() {
@@ -4570,21 +5261,21 @@ function showAchievements() {
           '<span class="medal-badge medal-' + ach.medal + '">' + ach.badge + '</span>' +
           '<strong>' + ach.title + '</strong>' +
         '</div>' +
-        '<span style="font-size:12px; font-weight:800; color:#d97706;">+' + ach.reward + ' 🪙</span>' +
+        '<span style="font-size:12px; font-weight:800; color:#d97706;">+' + ach.reward + ' CR</span>' +
       '</div>' +
       '<small style="margin-top:4px; display:block;">' + ach.desc + '</small>' +
       '<div style="margin-top:6px;">' +
         (isClaimed
           ? '<button class="claim-btn claimed" disabled>CLAIMED</button>'
           : isCompleted
-          ? '<button class="claim-btn" data-claim="' + ach.id + '">CLAIM +' + ach.reward + ' 🪙</button>'
+          ? '<button class="claim-btn" data-claim="' + ach.id + '">CLAIM +' + ach.reward + ' CR</button>'
           : '<button class="claim-btn claimed" disabled>LOCKED</button>'
         ) +
       '</div>' +
     '</div>';
   });
 
-  openModal("🏆 Achievements & Trophies", rows);
+  openModal("Achievements & Trophies", rows);
 
   document.querySelectorAll("[data-claim]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -4603,11 +5294,11 @@ function showAchievements() {
   });
 }
 /* =========================================================
-   📊 STATISTICS
+   STATISTICS
 ========================================================= */
 function showStatistics() {
   openModal(
-    "📊 Statistics",
+    "Telemetry & Statistics",
     `
       <div class="modal-row">
         <strong>Games Played</strong>
@@ -4643,7 +5334,7 @@ function showStatistics() {
 
 
 /* =========================================================
-   🗺️ WORLD MAP MODAL (10 WORLDS PROGRESSION)
+   WORLD MAP MODAL (10 WORLDS PROGRESSION)
 ========================================================= */
 let selectedStartBiome = 1;
 
@@ -4655,18 +5346,18 @@ function showWorldMap() {
     grid += '<div class="world-map-node ' + (isUnlocked ? "unlocked" : "locked") + ' ' + (isCurrent ? "current" : "") + '" data-biome-lvl="' + b.level + '">' +
       '<div class="world-node-title">' +
         '<span>' + b.name + '</span>' +
-        '<span>' + (isUnlocked ? "✓" : "🔒 " + (b.level - 1) * 450 + "m") + '</span>' +
+        '<span style="display:inline-flex;align-items:center;gap:4px;">' + (isUnlocked ? tacIcon("check", "tac-ico-sm") : tacIcon("lock", "tac-ico-sm") + ' ' + (b.level - 1) * 450 + "m") + '</span>' +
       '</div>' +
       '<div class="world-node-sub">' + b.subtitle + '</div>' +
-      '<div class="world-node-perk">Hazard: ' + b.creature + '</div>' +
+      '<div class="world-node-perk">Threat: ' + b.creature + '</div>' +
     '</div>';
   });
   grid += '</div>';
 
-  openModal("🗺️ World Map & Stages", 
-    '<p style="font-size:12px; color:#334155; font-weight:600; margin-top:-6px;">Explore 10 unique cyber worlds. Reach new distance milestones to unlock each realm!</p>' +
+  openModal("World Map & Sectors", 
+    '<p style="font-size:12px; color:#334155; font-weight:600; margin-top:-6px;">Explore 10 unique cyber sectors. Reach distance milestones to unlock each zone.</p>' +
     grid +
-    '<div style="margin-top:14px;"><button class="daily-claim-btn" id="startSelectedWorldBtn">▶ PLAY STAGE ' + selectedStartBiome + '</button></div>'
+    '<div style="margin-top:14px;"><button class="daily-claim-btn" id="startSelectedWorldBtn">DEPLOY STAGE ' + selectedStartBiome + '</button></div>'
   );
 
   document.querySelectorAll("[data-biome-lvl]").forEach((node) => {
@@ -4674,7 +5365,7 @@ function showWorldMap() {
       const lvl = Number(node.getAttribute("data-biome-lvl"));
       const isUnlocked = bestDistance >= (lvl - 1) * 450 || lvl === 1;
       if (!isUnlocked) {
-        showAlert("Locked Realm", "Reach " + (lvl - 1) * 450 + " meters in a run to unlock this world!");
+        showAlert("Locked Sector", "Reach " + (lvl - 1) * 450 + " meters in a run to unlock this sector.");
         return;
       }
       selectedStartBiome = lvl;
@@ -4691,25 +5382,26 @@ function showWorldMap() {
 }
 
 /* =========================================================
-   🏅 SEASON 1 PASS: CYBER ODYSSEY
+   SEASON 1 PASS: CYBER ODYSSEY
 ========================================================= */
 function showSeasonPass() {
   let tiersHtml = '<div class="season-tier-grid">';
   for (let tier = 1; tier <= 20; tier++) {
     const isUnlocked = seasonLevel >= tier;
     const rewardCoins = tier * 100;
-    const rewardItem = tier % 5 === 0 ? "🛹 2 Boards" : (tier === 20 ? "✨ Plasma Trail" : "+" + rewardCoins + " 🪙");
+    const rewardItem = tier % 5 === 0 ? "2 Hoverboards" : (tier === 20 ? "Plasma Trail" : "+" + rewardCoins + " CR");
+    const rewardIco = tier === 20 ? tacIcon("diamond", "tac-ico-sm") : (tier % 5 === 0 ? tacIcon("board", "tac-ico-sm") : tacIcon("coin", "tac-ico-sm"));
     tiersHtml += '<div class="season-tier-row ' + (isUnlocked ? "unlocked" : "") + '">' +
       '<span class="tier-num">TIER ' + tier + '</span>' +
       '<div class="tier-reward-box">' +
-        '<span>' + (tier === 20 ? "💎" : (tier % 5 === 0 ? "🛹" : "🪙")) + ' ' + rewardItem + '</span>' +
+        '<span style="display:inline-flex;align-items:center;gap:6px;">' + rewardIco + ' ' + rewardItem + '</span>' +
       '</div>' +
-      '<div>' + (isUnlocked ? '<span style="color:#15803d;font-weight:900;font-size:11px;background:#f0fdf4;padding:2px 6px;border-radius:6px;border:1px solid #86efac;">UNLOCKED</span>' : '<span style="color:#334155;font-size:11px;font-weight:800;background:#f1f5f9;padding:2px 6px;border-radius:6px;border:1px solid #cbd5e1;">🔒 500 XP</span>') + '</div>' +
+      '<div>' + (isUnlocked ? '<span style="color:#15803d;font-weight:900;font-size:11px;background:#f0fdf4;padding:2px 6px;border-radius:6px;border:1px solid #86efac;">UNLOCKED</span>' : '<span style="color:#334155;font-size:11px;font-weight:800;background:#f1f5f9;padding:2px 6px;border-radius:6px;border:1px solid #cbd5e1;display:inline-flex;align-items:center;gap:4px;">' + tacIcon("lock", "tac-ico-sm") + ' 500 XP</span>') + '</div>' +
     '</div>';
   }
   tiersHtml += '</div>';
 
-  openModal("🏅 Season 1: Cyber Odyssey",
+  openModal("Season 1: Cyber Odyssey",
     '<div class="season-pass-header">' +
       '<div class="season-pass-title">CYBER ODYSSEY • PASS</div>' +
       '<small style="opacity:0.85;">Current Season Level: ' + seasonLevel + ' / 20 • ' + seasonXp + '/500 Season XP</small>' +
@@ -4719,16 +5411,16 @@ function showSeasonPass() {
 }
 
 /* =========================================================
-   🥇 GLOBAL & WEEKLY LEADERBOARDS
+   GLOBAL & WEEKLY LEADERBOARDS
 ========================================================= */
 function showLeaderboard() {
   const mockRunners = [
-    { rank: 1, name: "NeonPhantom", avatar: "🥷", score: Math.max(bestScore + 1200, 18500), dist: "4,210m" },
-    { rank: 2, name: "CyberViper", avatar: "🤖", score: Math.max(bestScore + 400, 14200), dist: "3,180m" },
-    { rank: 3, name: playerName + " (You)", avatar: playerAvatar, score: bestScore, dist: Math.floor(bestDistance) + "m", isPlayer: true },
-    { rank: 4, name: "SolarAstro", avatar: "👨‍🚀", score: 9800, dist: "2,450m" },
-    { rank: 5, name: "BlazeRunner", avatar: "⚡", score: 7600, dist: "1,920m" },
-    { rank: 6, name: "PixelKnight", avatar: "🛡️", score: 5400, dist: "1,450m" }
+    { rank: 1, name: "NeonPhantom", avatar: "ninja", score: Math.max(bestScore + 1200, 18500), dist: "4,210m" },
+    { rank: 2, name: "CyberViper", avatar: "cyber", score: Math.max(bestScore + 400, 14200), dist: "3,180m" },
+    { rank: 3, name: playerName + " (You)", avatar: resolveAvatarKey(playerAvatar), score: bestScore, dist: Math.floor(bestDistance) + "m", isPlayer: true },
+    { rank: 4, name: "SolarAstro", avatar: "astro", score: 9800, dist: "2,450m" },
+    { rank: 5, name: "BlazeRunner", avatar: "bolt", score: 7600, dist: "1,920m" },
+    { rank: 6, name: "PixelKnight", avatar: "shield", score: 5400, dist: "1,450m" }
   ];
 
   let listHtml = '<div class="leaderboard-list">';
@@ -4737,7 +5429,7 @@ function showLeaderboard() {
     listHtml += '<div class="leaderboard-row ' + (r.isPlayer ? "player-row" : "") + '">' +
       '<span class="leaderboard-rank ' + rankClass + '">#' + r.rank + '</span>' +
       '<div class="leaderboard-runner">' +
-        '<span>' + r.avatar + '</span>' +
+        '<span style="display:inline-flex;align-items:center;">' + tacIcon(r.avatar, "tac-ico") + '</span>' +
         '<strong>' + r.name + '</strong>' +
       '</div>' +
       '<div style="text-align:right;">' +
@@ -4748,27 +5440,28 @@ function showLeaderboard() {
   });
   listHtml += '</div>';
 
-  openModal("🥇 Leaderboards",
-    '<p style="font-size:12px; color:#334155; font-weight:600; margin-top:-6px;">Global high scores for Season 1. Run further and beat the top runners!</p>' +
+  openModal("Global Leaderboards",
+    '<p style="font-size:12px; color:#334155; font-weight:600; margin-top:-6px;">Global high scores for Season 1. Push further and outperform top operatives.</p>' +
     listHtml
   );
 }
 
 /* =========================================================
-   👤 PLAYER PROFILE & CUSTOMIZATION
+   PLAYER PROFILE & CUSTOMIZATION
 ========================================================= */
 function showProfile() {
-  const avatars = ["🏃", "🥷", "🤖", "👨‍🚀", "⚡", "👑", "🛡️", "🦅", "🦖", "👽"];
+  const avatars = ["runner", "ninja", "cyber", "astro", "bolt", "crown", "shield", "phoenix", "dino", "alien"];
+  const curAvatar = resolveAvatarKey(playerAvatar);
   let avHtml = '<div class="profile-avatar-picker">';
   avatars.forEach((av) => {
-    avHtml += '<div class="avatar-choice ' + (playerAvatar === av ? "selected" : "") + '" data-avatar="' + av + '">' + av + '</div>';
+    avHtml += '<div class="avatar-choice ' + (curAvatar === av ? "selected" : "") + '" data-avatar="' + av + '">' + tacIcon(av, "tac-ico") + '</div>';
   });
   avHtml += '</div>';
 
   const html = '<div style="text-align:left;">' +
     '<label style="font-size:12px; font-weight:800; color:#1e293b;">RUNNER HANDLE:</label>' +
     '<input type="text" id="runnerNameInput" value="' + playerName + '" maxlength="16" style="width:100%; padding:10px; border:2px solid #e2e8f0; border-radius:10px; font-weight:800; font-size:14px; margin-top:4px;" />' +
-    '<label style="font-size:12px; font-weight:800; color:#1e293b; margin-top:12px; display:block;">CHOOSE AVATAR:</label>' +
+    '<label style="font-size:12px; font-weight:800; color:#1e293b; margin-top:12px; display:block;">CHOOSE INSIGNIA:</label>' +
     avHtml +
     '<div class="modal-row" style="margin-top:10px;">' +
       '<strong>Player Level</strong>' +
@@ -4779,13 +5472,13 @@ function showProfile() {
       '<small>Season 1 • Tier ' + seasonLevel + '</small>' +
     '</div>' +
     '<div class="modal-row">' +
-      '<strong>Golden Keys Collected</strong>' +
-      '<small>🔑 ' + goldenKeys + ' Keys</small>' +
+      '<strong>Access Keys Collected</strong>' +
+      '<small style="display:inline-flex;align-items:center;gap:4px;">' + tacIcon("key", "tac-ico-sm") + ' ' + goldenKeys + ' Keys</small>' +
     '</div>' +
     '<button class="daily-claim-btn" id="saveProfileBtn">SAVE PROFILE</button>' +
   '</div>';
 
-  openModal("👤 Player Profile", html);
+  openModal("Operative Profile", html);
 
   document.querySelectorAll("[data-avatar]").forEach((el) => {
     el.addEventListener("click", () => {
@@ -4807,17 +5500,17 @@ function showProfile() {
 }
 
 /* =========================================================
-   ⚙ SETTINGS & OPTIONS
+   SETTINGS & OPTIONS
 ========================================================= */
 function showSettings() {
   const isBn = gameLanguage === "bn";
   const html = '<div style="text-align:left;">' +
     '<div class="modal-row">' +
       '<div><strong>' + (isBn ? "ভাষা (Language)" : "Language") + '</strong><br><small>' + (isBn ? "বাংলা এবং ইংরেজি নির্বাচন করুন" : "Toggle English / Bengali UI") + '</small></div>' +
-      '<button class="small-btn" id="langToggleBtn" style="padding:6px 12px; font-weight:800;">' + (isBn ? "🇧🇩 বাংলা" : "🇺🇸 English") + '</button>' +
+      '<button class="small-btn" id="langToggleBtn" style="padding:6px 12px; font-weight:800;">' + (isBn ? "BN বাংলা" : "EN English") + '</button>' +
     '</div>' +
     '<div class="modal-row">' +
-      '<div><strong>' + (isBn ? "সাউন্ড এফেক্টস (SFX)" : "Sound Effects") + '</strong><br><small>Jump, coin, smash audio</small></div>' +
+      '<div><strong>' + (isBn ? "সাউন্ড এফেক্টস (SFX)" : "Sound Effects") + '</strong><br><small>Jump, credit, impact audio</small></div>' +
       '<button class="small-btn" id="sfxToggleBtn" style="padding:6px 12px; font-weight:800;">' + (soundEnabled ? "ON" : "OFF") + '</button>' +
     '</div>' +
     '<div class="modal-row">' +
@@ -4833,12 +5526,12 @@ function showSettings() {
       '<button class="small-btn" id="perfToggleBtn" style="padding:6px 12px; font-weight:800;">' + (perfMode === "high" ? "60 FPS" : "BATTERY") + '</button>' +
     '</div>' +
     '<div class="modal-row" style="border:1.5px solid #ef4444; border-radius:12px; padding:10px; margin-top:14px; background:#fef2f2;">' +
-      '<div><strong style="color:#ef4444;">' + (isBn ? "ডাটা রিসেট (Reset Progress)" : "Reset Progress") + '</strong><br><small style="color:#991b1b;">Wipe all coins and restart fresh</small></div>' +
+      '<div><strong style="color:#ef4444;">' + (isBn ? "ডাটা রিসেট (Reset Progress)" : "Reset Progress") + '</strong><br><small style="color:#991b1b;">Wipe all credits and restart fresh</small></div>' +
       '<button class="small-btn" id="resetDataBtn" style="background:#ef4444; color:#fff; border:none; padding:6px 12px; font-weight:800;">RESET</button>' +
     '</div>' +
   '</div>';
 
-  openModal(isBn ? "⚙ সেটিংস (Settings)" : "⚙ Settings", html);
+  openModal(isBn ? "সেটিংস (Settings)" : "System Settings", html);
 
   $("langToggleBtn")?.addEventListener("click", () => {
     gameLanguage = gameLanguage === "en" ? "bn" : "en";
@@ -4903,7 +5596,7 @@ function showSettings() {
 
 function oldSettings() {
   openModal(
-    "⚙ Options & Settings",
+    "Options & Settings",
     `
       <!-- GAME SPEED / PACING -->
       <div class="modal-row">
@@ -4925,12 +5618,12 @@ function oldSettings() {
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <strong>Difficulty Mode</strong>
-            <small>Casual (softer speed + heart), Normal, or Hardcore</small>
+            <small>Casual (softer speed + vital), Normal, or Hardcore</small>
           </div>
           <select id="selectDifficulty" class="setting-select">
-            <option value="casual" ${difficulty === "casual" ? "selected" : ""}>Casual ❤️</option>
-            <option value="normal" ${difficulty === "normal" ? "selected" : ""}>Normal ⚡</option>
-            <option value="hardcore" ${difficulty === "hardcore" ? "selected" : ""}>Hardcore 🔥 (2x Coins)</option>
+            <option value="casual" ${difficulty === "casual" ? "selected" : ""}>Casual</option>
+            <option value="normal" ${difficulty === "normal" ? "selected" : ""}>Normal</option>
+            <option value="hardcore" ${difficulty === "hardcore" ? "selected" : ""}>Hardcore (2x CR)</option>
           </select>
         </div>
       </div>
@@ -5057,17 +5750,17 @@ function oldSettings() {
 }
 
 /* =========================================================
-   🕹️ GAME MODES MENU
+   GAME MODES MENU
 ========================================================= */
 function showGameModes() {
   const modes = [
-    { id: "endless", title: "🏃 Classic Endless", desc: "Standard runner experience with dynamic biomes, live weather events, and chaser encounters." },
-    { id: "timeattack", title: "⏱️ Time Attack", desc: "90-second sprint! Distance is score; collect clocks to add +5s bonus time!" },
-    { id: "coinrush", title: "🪙 Coin Rush Frenzy", desc: "Double coin clusters, extra power-up spawns, and bonus multiplier frenzy everywhere!" },
-    { id: "bossrush", title: "👹 Boss Rush Mode", desc: "A continuous gauntlet of Cyber Mechs, Magma Drakes, and Alien Overlords back to back!" },
-    { id: "nohit", title: "🛡️ No-Hit Master", desc: "1 single collision = Game Over! Extreme reflex test with 3x score multiplier!" },
-    { id: "relaxed", title: "🌴 Zen / Casual", desc: "Gentle starting speed, +1 extra heart, and spacious obstacle clearance. Smooth & scenic!" },
-    { id: "dailychallenge", title: "📅 Daily Challenge", desc: "Special daily challenge modifier with big +500 coin bounty upon completion!" }
+    { id: "endless", icon: "runner", title: "Classic Endless", desc: "Standard tactical deployment with dynamic sectors, weather systems, and chaser pursuits." },
+    { id: "timeattack", icon: "clock", title: "Time Attack", desc: "90-second sprint. Distance is score; collect chronometers to add +5s bonus time." },
+    { id: "coinrush", icon: "coin", title: "Credit Rush Frenzy", desc: "Double credit clusters, extra power-core spawns, and multiplier surge." },
+    { id: "bossrush", icon: "target", title: "Boss Rush Mode", desc: "Continuous gauntlet of Cyber Mechs, Pyro-Wyverns, and Dreadnoughts." },
+    { id: "nohit", icon: "shield", title: "No-Hit Protocol", desc: "Single impact terminates run. High-reflex mode with 3x score multiplier." },
+    { id: "relaxed", icon: "heart", title: "Tactical / Casual", desc: "Moderate starting velocity, +1 extra vital, and wider obstacle spacing." },
+    { id: "dailychallenge", icon: "star", title: "Daily Operation", desc: "Special daily mission modifier with +500 Credit bounty upon completion." }
   ];
   let html = '<div style="margin-top:6px;">';
   for (const m of modes) {
@@ -5075,7 +5768,7 @@ function showGameModes() {
     html += `
       <div class="mode-card ${isSel ? 'selected' : ''}" data-mode="${m.id}">
         <strong>
-          <span>${m.title}</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;">${tacIcon(m.icon, "tac-ico-sm")} ${m.title}</span>
           ${isSel ? '<span style="color:#0f8a3c; font-size:12px;">ACTIVE</span>' : ''}
         </strong>
         <small>${m.desc}</small>
@@ -5084,7 +5777,7 @@ function showGameModes() {
   }
   html += `</div>`;
 
-  openModal("🕹️ Game Modes", html);
+  openModal("Operation Modes", html);
 
   document.querySelectorAll("[data-mode]").forEach(card => {
     card.addEventListener("click", () => {
@@ -5099,12 +5792,12 @@ function showGameModes() {
 /* =========================================================
    CONTROLLER & SMART TV BADGE NOTIFICATION
 ========================================================= */
-function showControllerBadge(text, icon = "🎮") {
+function showControllerBadge(text, icon = "gamepad") {
   const badge = $("controllerBadge");
   if (!badge) return;
   const iconEl = $("controllerBadgeIcon");
   const textEl = $("controllerBadgeText");
-  if (iconEl) iconEl.textContent = icon;
+  if (iconEl) iconEl.innerHTML = tacIcon(icon, "tac-ico");
   if (textEl) textEl.textContent = text;
   badge.classList.remove("hidden");
   clearTimeout(showControllerBadge.timer);
@@ -5136,7 +5829,7 @@ function getFocusableElements() {
 function navigateTVFocus(dir = 1) {
   if (!tvInteracted) {
     tvInteracted = true;
-    showControllerBadge("TV Remote Navigation Active", "📺");
+    showControllerBadge("TV Remote Navigation Active", "tv");
   }
   const items = getFocusableElements();
   if (items.length === 0) return;
@@ -5197,7 +5890,7 @@ document.addEventListener("keydown", (event) => {
   ) {
     if (!tvInteracted && !gameRunning) {
       tvInteracted = true;
-      showControllerBadge("Smart TV / Remote Active", "📺");
+      showControllerBadge("Smart TV / Remote Active", "tv");
     }
   }
 
@@ -5346,11 +6039,11 @@ let lastGamepadState = {};
 let gamepadMenuDebounce = 0;
 
 window.addEventListener("gamepadconnected", (e) => {
-  showControllerBadge(`${e.gamepad.id.slice(0, 22)} Connected`, "🎮");
+  showControllerBadge(`${e.gamepad.id.slice(0, 22)} Connected`, "gamepad");
 });
 
 window.addEventListener("gamepaddisconnected", () => {
-  showControllerBadge("Gamepad Disconnected", "🎮");
+  showControllerBadge("Gamepad Disconnected", "gamepad");
 });
 
 function pollGamepads() {
@@ -5719,11 +6412,11 @@ $("hudHoverboardBtn")?.addEventListener("click", () => {
 function updateQuickMenuButtons() {
   const soundBtn = $("quickSoundBtn");
   if (soundBtn) {
-    soundBtn.textContent = soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+    soundBtn.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
   }
   const shakeBtn = $("quickShakeBtn");
   if (shakeBtn) {
-    shakeBtn.textContent = screenShakeEnabled ? "📳 Shake: ON" : "📳 Shake: OFF";
+    shakeBtn.textContent = screenShakeEnabled ? "Shake: ON" : "Shake: OFF";
   }
 }
 
