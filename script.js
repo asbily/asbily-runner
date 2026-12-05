@@ -850,12 +850,26 @@ let lastObstacleSpawnFrame = -100;
 const gradientCache = new Map();
 
 function getCachedSkyGradient(biome, height) {
-  const key = `${biome.theme}_${height}`;
+  const key = `sky_${biome.level}_${height}`;
   let grad = gradientCache.get(key);
   if (!grad && ctx) {
-    grad = ctx.createLinearGradient(0, 0, 0, height);
+    grad = ctx.createLinearGradient(0, 0, 0, Math.max(1, groundY || height));
     grad.addColorStop(0, biome.skyTop);
-    grad.addColorStop(1, biome.skyBottom);
+    grad.addColorStop(0.68, biome.skyBottom);
+    grad.addColorStop(1, biome.floorColor);
+    gradientCache.set(key, grad);
+  }
+  return grad;
+}
+
+function getCachedFloorGradient(biome, gY, height) {
+  const key = `floor_${biome.level}_${Math.round(gY)}_${height}`;
+  let grad = gradientCache.get(key);
+  if (!grad && ctx) {
+    grad = ctx.createLinearGradient(0, gY, 0, Math.max(gY + 10, height));
+    grad.addColorStop(0, biome.floorColor);
+    grad.addColorStop(0.32, biome.groundColor);
+    grad.addColorStop(1, "#020617");
     gradientCache.set(key, grad);
   }
   return grad;
@@ -1606,7 +1620,11 @@ function startGame() {
 function pauseGame() {
   if (!gameRunning) return;
   paused = true;
-  $("pauseScreen")?.classList.remove("hidden");
+  const pauseScreen = $("pauseScreen");
+  if (pauseScreen) {
+    pauseScreen.classList.remove("hidden");
+    pauseScreen.scrollTop = 0;
+  }
 }
 
 function resumeGame() {
@@ -1715,7 +1733,11 @@ function endGame() {
   $("powerups")?.classList.add("hidden");
   $("missionBox")?.classList.add("hidden");
 
-  $("gameOverScreen")?.classList.remove("hidden");
+  const gameOverScreen = $("gameOverScreen");
+  if (gameOverScreen) {
+    gameOverScreen.classList.remove("hidden");
+    gameOverScreen.scrollTop = 0;
+  }
 }
 
 function revivePlayer() {
@@ -2124,63 +2146,84 @@ function updateWeather(ts = 1.0) {
   const b = currentBiome;
   const theme = b.theme || "city";
 
-  if (perfMode !== "battery" && weatherParticles.length < 32) {
-    if (theme === "city") { // Rain
+  if (perfMode !== "battery" && weatherParticles.length < 36) {
+    if (theme === "city" || theme === "jungle") { // Slanted atmospheric rainfall
       weatherParticles.push({
-        x: Math.random() * (window.innerWidth + 200),
-        y: -10,
-        vx: -3 - speed * 0.25,
-        vy: 12 + Math.random() * 4,
-        length: 14 + Math.random() * 8,
+        x: Math.random() * (window.innerWidth + 240),
+        y: -12,
+        vx: -3.5 - speed * 0.28,
+        vy: 14 + Math.random() * 5,
+        length: 16 + Math.random() * 10,
+        alpha: theme === "jungle" ? 0.38 : 0.52,
         type: "rain"
       });
-      if (Math.random() < 0.004) { lightningFlash = 8; soundThunder(); }
-    } else if (theme === "volcano") { // Rising ember sparks
-      weatherParticles.push({
-        x: Math.random() * window.innerWidth,
-        y: groundY - 5,
-        vx: -1.5 - Math.random() * 2,
-        vy: -2 - Math.random() * 3,
-        size: 2 + Math.random() * 3,
-        life: 55 + Math.random() * 30,
-        type: "ember"
-      });
-    } else if (theme === "snow") { // Snowflakes
-      weatherParticles.push({
-        x: Math.random() * (window.innerWidth + 80),
-        y: -10,
-        vx: -1.5 - Math.random() * 1.5,
-        vy: 2 + Math.random() * 2.5,
-        size: 2.5 + Math.random() * 3,
-        type: "snow"
-      });
-    } else if (theme === "desert") { // Sand dust
+      if (theme === "city" && Math.random() < 0.004) { lightningFlash = 8; soundThunder(); }
+    } else if (theme === "sunset") { // Warm atmospheric sun-motes
       weatherParticles.push({
         x: window.innerWidth + 10,
-        y: groundY - 20 - Math.random() * 120,
-        vx: -6 - Math.random() * 4,
-        vy: (Math.random() - 0.5) * 1.5,
-        size: 2 + Math.random() * 3,
+        y: Math.random() * (groundY - 20),
+        vx: -2.2 - speed * 0.14,
+        vy: (Math.random() - 0.5) * 0.6,
+        size: 1.2 + Math.random() * 1.8,
+        life: 80 + Math.random() * 40,
+        type: "mote"
+      });
+    } else if (theme === "volcano") { // Rising incandescent ash & ember sparks
+      weatherParticles.push({
+        x: Math.random() * window.innerWidth,
+        y: groundY - 4,
+        vx: -1.8 - Math.random() * 2.5,
+        vy: -1.8 - Math.random() * 3.2,
+        size: 1.5 + Math.random() * 2.4,
+        life: 55 + Math.random() * 35,
+        type: "ember"
+      });
+    } else if (theme === "snow") { // Wind-swept alpine snow flurries
+      weatherParticles.push({
+        x: Math.random() * (window.innerWidth + 120),
+        y: -10,
+        vx: -2.4 - speed * 0.12 - Math.random() * 1.4,
+        vy: 2.2 + Math.random() * 2.6,
+        size: 1.5 + Math.random() * 2.2,
+        type: "snow"
+      });
+    } else if (theme === "desert") { // Fine wind-blown desert dust & grit streaks
+      weatherParticles.push({
+        x: window.innerWidth + 20,
+        y: groundY - 12 - Math.random() * 140,
+        vx: -7 - speed * 0.35 - Math.random() * 4,
+        vy: (Math.random() - 0.5) * 1.1,
+        size: 1.2 + Math.random() * 1.8,
         type: "sand"
       });
-    } else if (theme === "space") { // Shooting star / cosmic dust
-      if (Math.random() < 0.04) {
+    } else if (theme === "matrix") { // Subtle quantum telemetry sparks
+      weatherParticles.push({
+        x: Math.random() * window.innerWidth,
+        y: -10,
+        vx: -speed * 0.08,
+        vy: 5 + Math.random() * 4,
+        size: 1.5 + Math.random() * 1.5,
+        life: 65,
+        type: "matrixSpark"
+      });
+    } else if (theme === "space") { // Shooting star / orbital micro-meteoroid
+      if (Math.random() < 0.05) {
         weatherParticles.push({
           x: Math.random() * window.innerWidth + 200,
-          y: Math.random() * (groundY - 140),
-          vx: -12 - Math.random() * 8,
-          vy: 6 + Math.random() * 4,
-          life: 25,
+          y: Math.random() * Math.max(40, groundY - 140),
+          vx: -14 - Math.random() * 8,
+          vy: 5 + Math.random() * 4,
+          life: 24,
           type: "star"
         });
       }
-    } else if (theme === "temple") { // Golden sacred leaves
+    } else if (theme === "temple") { // Atmospheric dust motes
       weatherParticles.push({
         x: Math.random() * window.innerWidth,
         y: -10,
-        vx: -1 - Math.random() * 2,
-        vy: 2.2 + Math.random() * 2,
-        size: 3 + Math.random() * 3,
+        vx: -1.4 - Math.random() * 1.8,
+        vy: 1.8 + Math.random() * 1.6,
+        size: 1.6 + Math.random() * 1.8,
         type: "golden"
       });
     }
@@ -2196,7 +2239,7 @@ function updateWeather(ts = 1.0) {
       if (wp.life <= 0) { weatherParticles.splice(i, 1); continue; }
     }
 
-    if (wp.y > groundY + 25 || wp.x < -40 || wp.y < -30) {
+    if (wp.y > groundY + 25 || wp.x < -50 || wp.y < -30) {
       weatherParticles.splice(i, 1);
     }
   }
@@ -2209,34 +2252,46 @@ function drawWeather() {
   for (let i = 0; i < weatherParticles.length; i++) {
     const wp = weatherParticles[i];
     if (wp.type === "rain") {
-      ctx.strokeStyle = "rgba(186, 230, 253, 0.65)";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = `rgba(186, 230, 253, ${wp.alpha || 0.5})`;
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.moveTo(wp.x, wp.y);
-      ctx.lineTo(wp.x + wp.vx * 1.2, wp.y + wp.length);
+      ctx.lineTo(wp.x + wp.vx * 1.15, wp.y + wp.length);
       ctx.stroke();
     } else if (wp.type === "ember") {
-      ctx.fillStyle = (wp.life % 6 < 3) ? "#f97316" : "#fbbf24";
+      const fade = Math.min(1, (wp.life || 30) / 35);
+      ctx.fillStyle = (Math.floor(wp.life || 0) % 6 < 3)
+        ? `rgba(249, 115, 22, ${(0.88 * fade).toFixed(2)})`
+        : `rgba(253, 224, 71, ${(0.9 * fade).toFixed(2)})`;
       ctx.beginPath();
       ctx.arc(wp.x, wp.y, wp.size, 0, Math.PI * 2);
       ctx.fill();
     } else if (wp.type === "snow") {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.fillStyle = "rgba(241, 245, 249, 0.78)";
       ctx.beginPath();
       ctx.arc(wp.x, wp.y, wp.size, 0, Math.PI * 2);
       ctx.fill();
     } else if (wp.type === "sand") {
-      ctx.fillStyle = "rgba(217, 119, 6, 0.4)";
-      ctx.fillRect(wp.x, wp.y, wp.size * 3, wp.size);
+      ctx.fillStyle = "rgba(253, 230, 138, 0.24)";
+      ctx.fillRect(wp.x, wp.y, wp.size * 7, 1.2);
+    } else if (wp.type === "mote") {
+      const fade = Math.min(1, (wp.life || 30) / 40);
+      ctx.fillStyle = `rgba(254, 215, 170, ${(0.42 * fade).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(wp.x, wp.y, wp.size, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (wp.type === "matrixSpark") {
+      ctx.fillStyle = "rgba(52, 211, 153, 0.45)";
+      ctx.fillRect(wp.x, wp.y, 1.5, wp.size * 4);
     } else if (wp.type === "star") {
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.85)";
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(wp.x, wp.y);
-      ctx.lineTo(wp.x + wp.vx * 2, wp.y + wp.vy * 2);
+      ctx.lineTo(wp.x + wp.vx * 2.2, wp.y + wp.vy * 2.2);
       ctx.stroke();
     } else if (wp.type === "golden") {
-      ctx.fillStyle = "rgba(251, 191, 36, 0.75)";
+      ctx.fillStyle = "rgba(251, 191, 36, 0.55)";
       ctx.beginPath();
       ctx.arc(wp.x, wp.y, wp.size, 0, Math.PI * 2);
       ctx.fill();
@@ -3272,271 +3327,718 @@ function drawBackground() {
   const width = window.innerWidth;
   const height = window.innerHeight;
   const b = currentBiome;
+  const theme = b.theme || "city";
+  const gY = groundY;
 
-  // Dynamic Day-to-Night ambient cycle (smooth progression based on distance)
-  const dayCycle = ((distance % 1400) / 1400); // 0..1
+  // Dynamic Day-to-Night atmospheric progression
+  const dayCycle = ((distance % 1400) / 1400);
   const isNight = (dayCycle > 0.62 || dayCycle < 0.08);
   const isSunset = (dayCycle >= 0.35 && dayCycle <= 0.62);
 
+  // 1. MULTI-STOP ATMOSPHERIC SKY
   ctx.fillStyle = getCachedSkyGradient(b, height);
   ctx.fillRect(0, 0, width, height);
 
-  // Nighttime ambient overlay & twinkling stars
-  if (isNight) {
-    ctx.fillStyle = "rgba(10, 15, 30, 0.45)";
-    ctx.fillRect(0, 0, width, height);
+  // Upper atmospheric depth / night tint
+  if (isNight && theme !== "space" && theme !== "matrix") {
+    ctx.fillStyle = "rgba(4, 9, 24, 0.42)";
+    ctx.fillRect(0, 0, width, gY);
+  } else if (isSunset && theme !== "space" && theme !== "volcano") {
+    const sunsetHaze = ctx.createLinearGradient(0, gY * 0.35, 0, gY);
+    sunsetHaze.addColorStop(0, "rgba(244, 63, 94, 0)");
+    sunsetHaze.addColorStop(1, "rgba(249, 115, 22, 0.24)");
+    ctx.fillStyle = sunsetHaze;
+    ctx.fillRect(0, 0, width, gY);
+  }
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-    for (let i = 0; i < 28; i++) {
-      const sx = ((i * 97) % width);
-      const sy = ((i * 47) % (groundY - 120));
-      const starAlpha = (Math.sin(frame * 0.05 + i) * 0.4 + 0.6);
-      ctx.globalAlpha = starAlpha;
-      ctx.fillRect(sx, sy, 2, 2);
+  // Subtle upper cloud / haze strata for realism
+  if (theme !== "space" && theme !== "matrix") {
+    const cloudDrift = (frame * speed * 0.018) % (width + 320);
+    ctx.save();
+    for (let c = 0; c < 4; c++) {
+      const cx = ((c * 310 - cloudDrift + width + 320) % (width + 320)) - 160;
+      const cy = 48 + (c % 3) * 34;
+      const cw = 150 + (c % 2) * 70;
+      const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, cw * 0.6);
+      const hazeCol = isSunset ? "rgba(253, 186, 116, 0.09)" : isNight ? "rgba(148, 163, 184, 0.06)" : "rgba(255, 255, 255, 0.11)";
+      cg.addColorStop(0, hazeCol);
+      cg.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, cw, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.globalAlpha = 1.0;
+    ctx.restore();
+  }
 
-    // Glowing Crescent Moon
-    ctx.fillStyle = "#fef08a";
-    ctx.beginPath();
-    ctx.arc(width - 90, 80, 22, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#090d16";
-    ctx.beginPath();
-    ctx.arc(width - 82, 74, 18, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (isSunset) {
-    ctx.fillStyle = "rgba(244, 63, 94, 0.16)";
-    ctx.fillRect(0, 0, width, height);
+  // 2. CELESTIAL BODIES & VOLUMETRIC CORONA
+  const celestialX = width * 0.82;
+  const celestialY = Math.max(72, gY * 0.22);
 
-    // Warm setting sun
-    ctx.fillStyle = "#f97316";
+  if (isNight || theme === "space") {
+    // Deep variable-magnitude starfield
+    const starCount = theme === "space" ? 60 : 34;
+    for (let i = 0; i < starCount; i++) {
+      const sx = ((i * 137 + Math.floor(frame * 0.04 * (1 + (i % 3) * 0.3))) % width);
+      const sy = ((i * 61) % Math.max(60, gY - 85));
+      const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(frame * 0.03 + i * 1.7));
+      const sz = (i % 7 === 0) ? 2.1 : 1.3;
+      ctx.fillStyle = `rgba(226, 232, 240, ${twinkle.toFixed(2)})`;
+      ctx.fillRect(sx, sy, sz, sz);
+    }
+
+    if (theme !== "space") {
+      // Volumetric lunar halo + realistically shaded Moon
+      const moonCorona = ctx.createRadialGradient(celestialX, celestialY, 10, celestialX, celestialY, 72);
+      moonCorona.addColorStop(0, "rgba(226, 232, 240, 0.28)");
+      moonCorona.addColorStop(0.5, "rgba(148, 163, 184, 0.08)");
+      moonCorona.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = moonCorona;
+      ctx.beginPath();
+      ctx.arc(celestialX, celestialY, 72, 0, Math.PI * 2);
+      ctx.fill();
+
+      const moonDisc = ctx.createRadialGradient(celestialX - 7, celestialY - 7, 2, celestialX, celestialY, 22);
+      moonDisc.addColorStop(0, "#f8fafc");
+      moonDisc.addColorStop(0.75, "#cbd5e1");
+      moonDisc.addColorStop(1, "#64748b");
+      ctx.fillStyle = moonDisc;
+      ctx.beginPath();
+      ctx.arc(celestialX, celestialY, 21, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle lunar maria shading
+      ctx.fillStyle = "rgba(51, 65, 85, 0.22)";
+      ctx.beginPath();
+      ctx.arc(celestialX - 5, celestialY + 3, 5, 0, Math.PI * 2);
+      ctx.arc(celestialX + 6, celestialY - 5, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (theme !== "matrix" && theme !== "volcano") {
+    // Solar corona & atmospheric bloom
+    const sunY = isSunset ? Math.max(92, gY * 0.34) : celestialY;
+    const coronaRadius = isSunset ? 120 : 95;
+    const sunGlow = ctx.createRadialGradient(celestialX, sunY, 8, celestialX, sunY, coronaRadius);
+    sunGlow.addColorStop(0, isSunset ? "rgba(254, 240, 138, 0.9)" : "rgba(255, 255, 255, 0.85)");
+    sunGlow.addColorStop(0.28, isSunset ? "rgba(249, 115, 22, 0.42)" : "rgba(186, 230, 253, 0.32)");
+    sunGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = sunGlow;
     ctx.beginPath();
-    ctx.arc(width - 85, 100, 32, 0, Math.PI * 2);
+    ctx.arc(celestialX, sunY, coronaRadius, 0, Math.PI * 2);
     ctx.fill();
-  } else {
-    // Bright sun
-    ctx.fillStyle = b.sunColor;
+
+    ctx.fillStyle = isSunset ? "#fde68a" : "#ffffff";
     ctx.beginPath();
-    ctx.arc(width - 80, 95, 26, 0, Math.PI * 2);
+    ctx.arc(celestialX, sunY, isSunset ? 24 : 18, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  const scenerySpeed = frame * speed * 0.15;
+  const scenerySpeed = frame * speed * 0.16;
 
-  // WORLD 1: CYBERPUNK CITY (Skyscrapers, neon windows, billboards, flying hovercars)
-  if (b.theme === "city") {
-    // Layer 1: Distant dark towers
-    ctx.fillStyle = "#090d16";
-    for (let bx = -120; bx < width + 120; bx += 80) {
-      const off = (scenerySpeed * 0.4) % 80;
-      const bH = 110 + ((bx * 23) % 90);
-      ctx.fillRect(bx - off, groundY - bH, 65, bH);
+  // 3. BIOME-SPECIFIC MULTI-LAYER REALISTIC PARALLAX
+  if (theme === "city" || theme === "sunset") {
+    const isSunsetTheme = (theme === "sunset");
+    const farColor = isSunsetTheme ? "#2e1065" : "#070b14";
+    const midColor = isSunsetTheme ? "#1e1b4b" : "#0f172a";
+    const towerRim = isSunsetTheme ? "rgba(251, 146, 60, 0.45)" : `${b.markColor}66`;
+
+    // Sweeping distant atmospheric searchlight beams
+    if (!isSunsetTheme) {
+      ctx.save();
+      for (let sb = 0; sb < 2; sb++) {
+        const beamX = width * (0.28 + sb * 0.48);
+        const angle = Math.sin(frame * 0.015 + sb * 2.1) * 0.32;
+        const beamGrad = ctx.createLinearGradient(beamX, gY, beamX + Math.sin(angle) * 260, 20);
+        beamGrad.addColorStop(0, "rgba(56, 189, 248, 0.12)");
+        beamGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(beamX - 8, gY);
+        ctx.lineTo(beamX + Math.sin(angle) * 260 - 44, 10);
+        ctx.lineTo(beamX + Math.sin(angle) * 260 + 44, 10);
+        ctx.lineTo(beamX + 8, gY);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
     }
-    // Layer 2: Closer skyscrapers with glowing neon windows
-    for (let bx = -100; bx < width + 100; bx += 70) {
-      const off = scenerySpeed % 70;
-      const bH = 75 + ((bx * 31) % 75);
-      const bX = bx - off;
-      const bY = groundY - bH;
-      ctx.fillStyle = "#1e293b";
-      ctx.fillRect(bX, bY, 56, bH);
 
-      // Neon Windows
-      for (let wy = bY + 10; wy < groundY - 12; wy += 14) {
-        for (let wx = bX + 8; wx < bX + 46; wx += 12) {
-          if ((wx + wy) % 5 === 0) {
-            ctx.fillStyle = (wx % 2 === 0) ? "#00f0ff" : "#ec4899";
-            ctx.fillRect(wx, wy, 6, 7);
+    // Layer 1: Distant megacity monolith skyline
+    const farOff = (scenerySpeed * 0.32) % 92;
+    ctx.fillStyle = farColor;
+    for (let bx = -120; bx < width + 140; bx += 92) {
+      const idx = Math.abs(Math.floor(bx / 92));
+      const bH = 125 + ((idx * 53) % 115);
+      const x = bx - farOff;
+      const y = gY - bH;
+      ctx.fillRect(x, y, 78, bH);
+      // Stepped crown & spire
+      ctx.fillRect(x + 14, y - 16, 50, 16);
+      if (idx % 3 === 0) {
+        ctx.fillRect(x + 37, y - 44, 3, 28);
+        // Blinking aviation strobe
+        if (Math.floor(frame / 28 + idx) % 2 === 0) {
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(x + 37, y - 46, 3, 3);
+          ctx.fillStyle = farColor;
+        }
+      }
+    }
+
+    // Distant elevated monorail / suspension bridge deck
+    ctx.fillStyle = isSunsetTheme ? "rgba(30, 27, 75, 0.85)" : "rgba(15, 23, 42, 0.88)";
+    ctx.fillRect(0, gY - 58, width, 6);
+    const bridgeOff = (scenerySpeed * 0.55) % 140;
+    for (let px = -140; px < width + 140; px += 140) {
+      ctx.fillRect(px - bridgeOff, gY - 58, 9, 58);
+    }
+
+    // Layer 2: Closer high-detail architectural skyscrapers with glass reflections & micro-windows
+    const midOff = (scenerySpeed * 0.85) % 86;
+    for (let bx = -100; bx < width + 120; bx += 86) {
+      const idx = Math.abs(Math.floor(bx / 86));
+      const bH = 85 + ((idx * 41) % 95);
+      const bW = 68;
+      const bX = bx - midOff;
+      const bY = gY - bH;
+
+      // Building body with subtle directional shading
+      ctx.fillStyle = midColor;
+      ctx.fillRect(bX, bY, bW, bH);
+
+      // Sun/Neon side edge rim highlight
+      ctx.fillStyle = towerRim;
+      ctx.fillRect(bX + bW - 2, bY, 2, bH);
+
+      // Diagonal glass curtain-wall sheen
+      ctx.fillStyle = isSunsetTheme ? "rgba(253, 186, 116, 0.08)" : "rgba(148, 163, 184, 0.07)";
+      ctx.beginPath();
+      ctx.moveTo(bX, bY + 18);
+      ctx.lineTo(bX + bW, bY);
+      ctx.lineTo(bX + bW, bY + 26);
+      ctx.lineTo(bX, bY + 44);
+      ctx.closePath();
+      ctx.fill();
+
+      // Micro-lit architectural window grid
+      for (let wy = bY + 10; wy < gY - 12; wy += 10) {
+        const rowSeed = (idx * 17 + wy) % 7;
+        for (let wx = bX + 7; wx < bX + bW - 10; wx += 9) {
+          if (((wx * 3 + wy * 5 + idx) % 11) < 4) {
+            ctx.fillStyle = isSunsetTheme
+              ? (rowSeed < 2 ? "rgba(253, 224, 71, 0.75)" : "rgba(251, 146, 60, 0.45)")
+              : (rowSeed === 0 ? `${b.markColor}cc` : "rgba(186, 230, 253, 0.35)");
+            ctx.fillRect(wx, wy, 5, 4);
           }
         }
       }
-      // Rooftop antenna & holographic banner
-      if (bx % 140 === 0) {
-        ctx.strokeStyle = "#00f0ff";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(bX + 28, bY);
-        ctx.lineTo(bX + 28, bY - 20);
-        ctx.stroke();
-        ctx.fillStyle = "#00f0ff";
-        ctx.font = "bold 9px monospace";
-        ctx.fillText("CYBER", bX + 28, bY - 24);
+
+      // Rooftop HVAC & horizontal neon trim strip (no text!)
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(bX + 10, bY - 6, 20, 6);
+      if (idx % 2 === 0) {
+        ctx.fillStyle = b.markColor;
+        ctx.fillRect(bX + 4, bY + 3, bW - 8, 2);
       }
     }
-    // Flying futuristic hovercars in background sky
-    for (let hc = 0; hc < 2; hc++) {
-      const carX = ((frame * (1.2 + hc * 0.8) + hc * 300) % (width + 160)) - 80;
-      const carY = 65 + hc * 45;
-      ctx.fillStyle = "#00f0ff";
-      ctx.fillRect(carX, carY, 24, 6);
-      ctx.fillStyle = "#ef4444";
-      ctx.fillRect(carX, carY + 1, 3, 4); // Tail light
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(carX + 21, carY + 1, 3, 4); // Headlight
+
+    // Layer 3: Sleek high-speed aerial traffic with light-trails
+    for (let hc = 0; hc < 3; hc++) {
+      const dir = hc % 2 === 0 ? 1 : -1;
+      const laneSpd = 1.8 + hc * 0.9;
+      const rawX = (frame * laneSpd + hc * 280) % (width + 240);
+      const carX = dir > 0 ? rawX - 120 : width + 120 - rawX;
+      const carY = Math.max(46, gY - 145 - hc * 34);
+
+      // Motion streak trail
+      const trailLen = 46;
+      const trailGrad = ctx.createLinearGradient(carX, carY, carX - dir * trailLen, carY);
+      trailGrad.addColorStop(0, dir > 0 ? "rgba(244, 63, 94, 0.7)" : "rgba(56, 189, 248, 0.75)");
+      trailGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.strokeStyle = trailGrad;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(carX, carY + 2);
+      ctx.lineTo(carX - dir * trailLen, carY + 2);
+      ctx.stroke();
+
+      // Aerodynamic fuselage
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.moveTo(carX - 10, carY + 3);
+      ctx.lineTo(carX + 10, carY + 3);
+      ctx.lineTo(carX + dir * 6, carY);
+      ctx.lineTo(carX - dir * 7, carY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = dir > 0 ? "#f8fafc" : "#ef4444";
+      ctx.fillRect(carX + dir * 8, carY + 1, 3, 2);
     }
   }
-  // WORLD 2: DESERT RUINS & GREAT PYRAMIDS
-  else if (b.theme === "desert") {
-    // Distant Ancient Great Pyramids with 3D lighting!
-    for (let px = -160; px < width + 160; px += 220) {
-      const pOff = (scenerySpeed * 0.3) % 220;
-      const pyrX = px - pOff;
-      const pyrW = 180;
-      const pyrH = 135;
-      const pyrY = groundY;
-
-      // Lit Golden Slope
-      ctx.fillStyle = "#f59e0b";
+  else if (theme === "desert") {
+    // Layer 1: Distant atmospheric sandstone mesas & stepped dunes
+    const mesaOff = (scenerySpeed * 0.2) % 260;
+    ctx.fillStyle = "rgba(146, 64, 14, 0.42)";
+    for (let mx = -260; mx < width + 260; mx += 260) {
+      const x = mx - mesaOff;
       ctx.beginPath();
-      ctx.moveTo(pyrX, pyrY);
-      ctx.lineTo(pyrX + pyrW * 0.45, pyrY - pyrH);
-      ctx.lineTo(pyrX + pyrW * 0.45, pyrY);
-      ctx.fill();
-
-      // Shaded Bronze Slope
-      ctx.fillStyle = "#b45309";
-      ctx.beginPath();
-      ctx.moveTo(pyrX + pyrW * 0.45, pyrY - pyrH);
-      ctx.lineTo(pyrX + pyrW, pyrY);
-      ctx.lineTo(pyrX + pyrW * 0.45, pyrY);
-      ctx.fill();
-
-      // Golden Capstone (Pyramidion)
-      ctx.fillStyle = "#fef08a";
-      ctx.beginPath();
-      ctx.moveTo(pyrX + pyrW * 0.40, pyrY - pyrH + 24);
-      ctx.lineTo(pyrX + pyrW * 0.45, pyrY - pyrH);
-      ctx.lineTo(pyrX + pyrW * 0.50, pyrY - pyrH + 24);
+      ctx.moveTo(x, gY);
+      ctx.lineTo(x + 42, gY - 82);
+      ctx.lineTo(x + 125, gY - 84);
+      ctx.lineTo(x + 168, gY - 46);
+      ctx.lineTo(x + 218, gY - 48);
+      ctx.lineTo(x + 260, gY);
+      ctx.closePath();
       ctx.fill();
     }
-    // Rolling desert sand dunes
-    ctx.fillStyle = "#d97706";
-    for (let dx = -140; dx < width + 140; dx += 120) {
-      const off = scenerySpeed % 120;
+
+    // Layer 2: Realistic multi-faceted Great Pyramids with masonry courses
+    const pyrOff = (scenerySpeed * 0.36) % 270;
+    for (let px = -220; px < width + 240; px += 270) {
+      const pyrX = px - pyrOff;
+      const pyrW = 210;
+      const pyrH = 148;
+      const apexX = pyrX + pyrW * 0.42;
+      const apexY = gY - pyrH;
+
+      // Sunlit limestone face
+      const litGrad = ctx.createLinearGradient(pyrX, apexY, apexX, gY);
+      litGrad.addColorStop(0, "#fbbf24");
+      litGrad.addColorStop(1, "#b45309");
+      ctx.fillStyle = litGrad;
       ctx.beginPath();
-      ctx.arc(dx + 60 - off, groundY + 45, 95, Math.PI, 0);
+      ctx.moveTo(pyrX, gY);
+      ctx.lineTo(apexX, apexY);
+      ctx.lineTo(pyrX + pyrW * 0.48, gY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Deep shaded face
+      const shadGrad = ctx.createLinearGradient(apexX, apexY, pyrX + pyrW, gY);
+      shadGrad.addColorStop(0, "#92400e");
+      shadGrad.addColorStop(1, "#451a03");
+      ctx.fillStyle = shadGrad;
+      ctx.beginPath();
+      ctx.moveTo(apexX, apexY);
+      ctx.lineTo(pyrX + pyrW, gY);
+      ctx.lineTo(pyrX + pyrW * 0.48, gY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle carved stone masonry courses
+      ctx.strokeStyle = "rgba(69, 26, 3, 0.25)";
+      ctx.lineWidth = 1;
+      for (let sy = apexY + 24; sy < gY; sy += 16) {
+        const t = (sy - apexY) / pyrH;
+        const leftX = apexX - (apexX - pyrX) * t;
+        const rightX = apexX + (pyrX + pyrW - apexX) * t;
+        ctx.beginPath();
+        ctx.moveTo(leftX, sy);
+        ctx.lineTo(rightX, sy);
+        ctx.stroke();
+      }
+    }
+
+    // Layer 3: Sculpted rolling sand dunes with windward shadow crests
+    const duneOff = (scenerySpeed * 0.65) % 240;
+    for (let dx = -240; dx < width + 240; dx += 240) {
+      const x = dx - duneOff;
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath();
+      ctx.moveTo(x, gY);
+      ctx.quadraticCurveTo(x + 95, gY - 54, x + 240, gY);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(120, 53, 15, 0.52)";
+      ctx.beginPath();
+      ctx.moveTo(x + 95, gY - 27);
+      ctx.quadraticCurveTo(x + 150, gY - 12, x + 240, gY);
+      ctx.lineTo(x + 95, gY);
+      ctx.closePath();
       ctx.fill();
     }
-    // Palm tree silhouettes
-    ctx.fillStyle = "#78350f";
-    for (let tx = 80; tx < width + 100; tx += 260) {
-      const tOff = (scenerySpeed * 0.7) % 260;
-      const tX = tx - tOff;
-      ctx.fillRect(tX, groundY - 45, 6, 45);
+
+    // Layer 4: Detailed curved date-palm silhouettes (curved trunk + arched fronds, NOT circles)
+    const palmOff = (scenerySpeed * 0.9) % 310;
+    for (let tx = 40; tx < width + 310; tx += 310) {
+      const baseX = tx - palmOff;
+      const topX = baseX + 12;
+      const topY = gY - 66;
+
+      ctx.strokeStyle = "#451a03";
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.arc(tX + 3, groundY - 48, 16, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(baseX, gY);
+      ctx.quadraticCurveTo(baseX + 2, gY - 34, topX, topY);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#3f2e12";
+      ctx.lineWidth = 2.2;
+      const frondAngles = [-2.5, -1.9, -1.2, -0.4, 0.3];
+      for (let fa = 0; fa < frondAngles.length; fa++) {
+        const a = frondAngles[fa];
+        const fx = topX + Math.cos(a) * 26;
+        const fy = topY + Math.sin(a) * 20 + 6;
+        ctx.beginPath();
+        ctx.moveTo(topX, topY);
+        ctx.quadraticCurveTo(topX + Math.cos(a) * 14, topY + Math.sin(a) * 14 - 4, fx, fy);
+        ctx.stroke();
+      }
     }
   }
-  // WORLD 3: SNOWY MOUNTAIN & ICE PEAKS
-  else if (b.theme === "snow") {
-    // Jagged alpine mountain peaks
-    for (let mx = -140; mx < width + 140; mx += 140) {
-      const mOff = (scenerySpeed * 0.35) % 140;
-      const mX = mx - mOff;
-      const mH = 130 + ((mx * 19) % 50);
-      // Mountain base
-      ctx.fillStyle = "#0369a1";
+  else if (theme === "jungle") {
+    // Layer 1: Misty tropical mountain canopy ridges
+    const ridgeOff = (scenerySpeed * 0.25) % 220;
+    ctx.fillStyle = "rgba(6, 78, 59, 0.55)";
+    for (let rx = -220; rx < width + 220; rx += 220) {
+      const x = rx - ridgeOff;
       ctx.beginPath();
-      ctx.moveTo(mX, groundY);
-      ctx.lineTo(mX + 70, groundY - mH);
-      ctx.lineTo(mX + 140, groundY);
-      ctx.fill();
-      // Glistening Snow Cap
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.moveTo(mX + 45, groundY - mH * 0.65);
-      ctx.lineTo(mX + 70, groundY - mH);
-      ctx.lineTo(mX + 95, groundY - mH * 0.65);
-      ctx.lineTo(mX + 80, groundY - mH * 0.58);
-      ctx.lineTo(mX + 70, groundY - mH * 0.62);
-      ctx.lineTo(mX + 60, groundY - mH * 0.58);
+      ctx.moveTo(x, gY);
+      ctx.quadraticCurveTo(x + 65, gY - 140, x + 135, gY - 95);
+      ctx.quadraticCurveTo(x + 185, gY - 125, x + 220, gY);
+      ctx.closePath();
       ctx.fill();
     }
-    // Snow-frosted evergreen pine trees
-    for (let px = -60; px < width + 60; px += 95) {
-      const pOff = scenerySpeed % 95;
-      const treeX = px - pOff;
+
+    // Volumetric emerald light shafts piercing canopy mist
+    ctx.save();
+    for (let ls = 0; ls < 3; ls++) {
+      const lx = ((ls * 260 - (scenerySpeed * 0.4) % 260) + width) % width;
+      const rayGrad = ctx.createLinearGradient(lx, 0, lx + 80, gY);
+      rayGrad.addColorStop(0, "rgba(52, 211, 153, 0.14)");
+      rayGrad.addColorStop(1, "rgba(16, 185, 129, 0)");
+      ctx.fillStyle = rayGrad;
+      ctx.beginPath();
+      ctx.moveTo(lx, 0);
+      ctx.lineTo(lx + 42, 0);
+      ctx.lineTo(lx + 115, gY);
+      ctx.lineTo(lx + 45, gY);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Layer 2: Overgrown ancient stone temple ruins & stepped ziggurats
+    const ruinOff = (scenerySpeed * 0.5) % 290;
+    for (let zx = -200; zx < width + 260; zx += 290) {
+      const x = zx - ruinOff;
       ctx.fillStyle = "#064e3b";
+      ctx.fillRect(x, gY - 58, 96, 58);
+      ctx.fillRect(x + 14, gY - 84, 68, 26);
+      ctx.fillRect(x + 28, gY - 104, 40, 20);
+      ctx.fillStyle = "rgba(52, 211, 153, 0.25)";
+      ctx.fillRect(x + 42, gY - 96, 12, 12);
+    }
+
+    // Layer 3: Multi-layered giant rainforest canopy silhouettes & hanging vines
+    const treeOff = (scenerySpeed * 0.85) % 130;
+    for (let tx = -130; tx < width + 130; tx += 130) {
+      const idx = Math.abs(Math.floor(tx / 130));
+      const x = tx - treeOff;
+      const tH = 85 + ((idx * 37) % 45);
+      // Buttress trunk
+      ctx.fillStyle = "#022c22";
       ctx.beginPath();
-      ctx.moveTo(treeX, groundY);
-      ctx.lineTo(treeX + 15, groundY - 55);
-      ctx.lineTo(treeX + 30, groundY);
+      ctx.moveTo(x + 14, gY);
+      ctx.lineTo(x + 21, gY - tH);
+      ctx.lineTo(x + 29, gY - tH);
+      ctx.lineTo(x + 38, gY);
+      ctx.closePath();
       ctx.fill();
-      // Snow on tree branches
-      ctx.fillStyle = "#ffffff";
+
+      // Layered jagged canopy crown
+      ctx.fillStyle = "#065f46";
       ctx.beginPath();
-      ctx.moveTo(treeX + 5, groundY - 26);
-      ctx.lineTo(treeX + 15, groundY - 55);
-      ctx.lineTo(treeX + 25, groundY - 26);
+      ctx.moveTo(x - 16, gY - tH + 14);
+      ctx.quadraticCurveTo(x + 25, gY - tH - 36, x + 66, gY - tH + 14);
+      ctx.quadraticCurveTo(x + 25, gY - tH + 26, x - 16, gY - tH + 14);
       ctx.fill();
+
+      // Hanging vine
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x + 46, gY - tH + 14);
+      ctx.quadraticCurveTo(x + 48 + Math.sin(frame * 0.04 + idx) * 4, gY - tH * 0.45, x + 44, gY - 16);
+      ctx.stroke();
     }
   }
-  // WORLD 4: MAGMA CAVERNS
-  else if (b.theme === "volcano") {
-    ctx.fillStyle = "#1c0a0a";
-    for (let px = -120; px < width + 120; px += 110) {
-      const offset = scenerySpeed % 110;
+  else if (theme === "volcano") {
+    // Horizon magma atmospheric under-glow
+    const magmaGlow = ctx.createLinearGradient(0, gY - 140, 0, gY);
+    magmaGlow.addColorStop(0, "rgba(234, 88, 12, 0)");
+    magmaGlow.addColorStop(1, "rgba(239, 68, 68, 0.38)");
+    ctx.fillStyle = magmaGlow;
+    ctx.fillRect(0, gY - 140, width, 140);
+
+    // Layer 1: Jagged obsidian caldera mountain range
+    const farOff = (scenerySpeed * 0.34) % 180;
+    for (let px = -180; px < width + 180; px += 180) {
+      const idx = Math.abs(Math.floor(px / 180));
+      const x = px - farOff;
+      const peakH = 128 + ((idx * 43) % 52);
+
+      // Dark basalt shadow body
+      ctx.fillStyle = "#1a0606";
       ctx.beginPath();
-      ctx.moveTo(px - offset, groundY);
-      ctx.lineTo(px + 55 - offset, groundY - 110);
-      ctx.lineTo(px + 110 - offset, groundY);
+      ctx.moveTo(x, gY);
+      ctx.lineTo(x + 62, gY - peakH * 0.72);
+      ctx.lineTo(x + 88, gY - peakH);
+      ctx.lineTo(x + 112, gY - peakH * 0.85);
+      ctx.lineTo(x + 180, gY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing volcanic crater rim & branching lava fissure
+      ctx.strokeStyle = "rgba(249, 115, 22, 0.75)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 88, gY - peakH + 4);
+      ctx.lineTo(x + 82, gY - peakH * 0.6);
+      ctx.lineTo(x + 95, gY - peakH * 0.32);
+      ctx.lineTo(x + 86, gY);
+      ctx.stroke();
+    }
+
+    // Layer 2: Closer cracked basalt ridge & thermal forge pylons
+    const nearOff = (scenerySpeed * 0.75) % 160;
+    for (let px = -160; px < width + 160; px += 160) {
+      const x = px - nearOff;
+      ctx.fillStyle = "#0f0404";
+      ctx.beginPath();
+      ctx.moveTo(x, gY);
+      ctx.lineTo(x + 48, gY - 62);
+      ctx.lineTo(x + 96, gY - 48);
+      ctx.lineTo(x + 160, gY);
       ctx.closePath();
       ctx.fill();
     }
   }
-  // WORLD 5: COSMIC NEBULA
-  else if (b.theme === "space") {
-    ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
-    for (let i = 0; i < 20; i++) {
-      const sx = ((i * 127) % width);
-      const sy = ((i * 59) % (groundY - 100));
-      ctx.fillRect(sx, sy, 2, 2);
+  else if (theme === "snow") {
+    // Layer 1: High-altitude faceted alpine peaks with directional sunlit snow vs glacial shadow
+    const farOff = (scenerySpeed * 0.28) % 210;
+    for (let mx = -210; mx < width + 210; mx += 210) {
+      const idx = Math.abs(Math.floor(mx / 210));
+      const x = mx - farOff;
+      const mH = 142 + ((idx * 39) % 58);
+      const peakX = x + 102;
+      const peakY = gY - mH;
+
+      // Sunlit left glacial slope
+      const snowLit = ctx.createLinearGradient(x, peakY, peakX, gY);
+      snowLit.addColorStop(0, "#f8fafc");
+      snowLit.addColorStop(0.55, "#bae6fd");
+      snowLit.addColorStop(1, "#0284c7");
+      ctx.fillStyle = snowLit;
+      ctx.beginPath();
+      ctx.moveTo(x, gY);
+      ctx.lineTo(x + 56, gY - mH * 0.58);
+      ctx.lineTo(peakX, peakY);
+      ctx.lineTo(peakX - 8, gY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Deep shadowed right granite slope
+      const snowShad = ctx.createLinearGradient(peakX, peakY, x + 210, gY);
+      snowShad.addColorStop(0, "#0369a1");
+      snowShad.addColorStop(1, "#0c4a6e");
+      ctx.fillStyle = snowShad;
+      ctx.beginPath();
+      ctx.moveTo(peakX, peakY);
+      ctx.lineTo(x + 158, gY - mH * 0.48);
+      ctx.lineTo(x + 210, gY);
+      ctx.lineTo(peakX - 8, gY);
+      ctx.closePath();
+      ctx.fill();
     }
+
+    // Layer 2: Multi-tiered frosted alpine spruce forest (layered boughs, NOT single triangles)
+    const pineOff = (scenerySpeed * 0.8) % 88;
+    for (let px = -88; px < width + 88; px += 88) {
+      const idx = Math.abs(Math.floor(px / 88));
+      const x = px - pineOff;
+      const treeH = 54 + ((idx * 17) % 24);
+      const cx = x + 22;
+
+      for (let tier = 0; tier < 3; tier++) {
+        const ty = gY - tier * (treeH * 0.28);
+        const tw = 22 - tier * 5;
+        const th = treeH * 0.42;
+        ctx.fillStyle = "#064e3b";
+        ctx.beginPath();
+        ctx.moveTo(cx - tw, ty);
+        ctx.lineTo(cx, ty - th);
+        ctx.lineTo(cx + tw, ty);
+        ctx.closePath();
+        ctx.fill();
+
+        // Frost crest on upper edge
+        ctx.fillStyle = "rgba(241, 245, 249, 0.85)";
+        ctx.beginPath();
+        ctx.moveTo(cx - tw * 0.55, ty - th * 0.45);
+        ctx.lineTo(cx, ty - th);
+        ctx.lineTo(cx + tw * 0.45, ty - th * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+  else if (theme === "matrix") {
+    // Layer 1: Vanishing-point perspective cyber grid on upper backdrop
+    const vpX = width * 0.5;
+    const vpY = gY * 0.38;
+    ctx.strokeStyle = "rgba(16, 185, 129, 0.14)";
+    ctx.lineWidth = 1;
+    for (let gx = -width; gx <= width * 2; gx += 90) {
+      ctx.beginPath();
+      ctx.moveTo(vpX, vpY);
+      ctx.lineTo(gx, gY);
+      ctx.stroke();
+    }
+    for (let gy = vpY + 24; gy < gY; gy += 28) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(width, gy);
+      ctx.stroke();
+    }
+
+    // Layer 2: Server monolith towers & crisp vertical data conduits
+    const monoOff = (scenerySpeed * 0.55) % 120;
+    for (let mx = -120; mx < width + 120; mx += 120) {
+      const idx = Math.abs(Math.floor(mx / 120));
+      const x = mx - monoOff;
+      const mH = 110 + ((idx * 31) % 70);
+      ctx.fillStyle = "rgba(2, 44, 34, 0.72)";
+      ctx.fillRect(x, gY - mH, 54, mH);
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.38)";
+      ctx.strokeRect(x, gY - mH, 54, mH);
+
+      // Glowing hex/binary telemetry strip
+      ctx.fillStyle = "rgba(52, 211, 153, 0.42)";
+      ctx.font = "600 10px monospace";
+      const codeY = ((frame * 2.4 + idx * 47) % Math.max(40, mH - 16));
+      ctx.fillText(idx % 2 === 0 ? "0xAF" : "1011", x + 12, gY - mH + 14 + codeY);
+    }
+  }
+  else if (theme === "space") {
+    // Layer 1: Deep translucent radial cosmic nebulae
+    const neb1 = ctx.createRadialGradient(width * 0.25, gY * 0.35, 10, width * 0.25, gY * 0.35, 220);
+    neb1.addColorStop(0, "rgba(139, 92, 246, 0.28)");
+    neb1.addColorStop(0.55, "rgba(56, 189, 248, 0.10)");
+    neb1.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = neb1;
+    ctx.fillRect(0, 0, width, gY);
+
+    // Layer 2: Ringed Gas Giant Planet with terminator shadow & tilted ring plane
+    const planetX = width * 0.76;
+    const planetY = Math.max(88, gY * 0.30);
+    const planetR = 40;
+
+    // Back ring arc
+    ctx.save();
+    ctx.translate(planetX, planetY);
+    ctx.rotate(-0.28);
+    ctx.strokeStyle = "rgba(196, 181, 253, 0.42)";
+    ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.arc(width - 80, 100, 24, 0, Math.PI * 2);
-    ctx.fillStyle = "#818cf8";
+    ctx.ellipse(0, 0, 74, 15, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Shaded planetary sphere
+    const pGrad = ctx.createRadialGradient(planetX - 16, planetY - 14, 4, planetX, planetY, planetR);
+    pGrad.addColorStop(0, b.sunColor || "#38bdf8");
+    pGrad.addColorStop(0.65, "#4c1d95");
+    pGrad.addColorStop(1, "#09090b");
+    ctx.fillStyle = pGrad;
+    ctx.beginPath();
+    ctx.arc(planetX, planetY, planetR, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "rgba(192, 132, 252, 0.6)";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-  }
-  // WORLD 6: GOLDEN TEMPLE
-  else if (b.theme === "temple") {
-    ctx.fillStyle = "#ca8a04";
-    for (let colX = -60; colX < width + 60; colX += 90) {
-      const cOff = scenerySpeed % 90;
-      ctx.fillRect(colX - cOff, groundY - 90, 18, 90);
-      ctx.fillRect(colX - cOff - 4, groundY - 95, 26, 6);
-    }
-  }
-  // WORLD 7: QUANTUM MATRIX
-  else if (b.theme === "matrix") {
-    ctx.fillStyle = "rgba(16, 185, 129, 0.25)";
-    ctx.font = "12px monospace";
-    for (let mx = 10; mx < width; mx += 50) {
-      const charY = ((frame * 3 + mx * 7) % (groundY - 50));
-      ctx.fillText("01", mx, charY);
-    }
-  }
 
-  // Ground and road surface
-  ctx.fillStyle = b.groundColor;
-  ctx.fillRect(0, groundY, width, 5);
-
-  ctx.fillStyle = b.floorColor;
-  ctx.fillRect(0, groundY + 5, width, height - groundY);
-
-  ctx.strokeStyle = b.markColor;
-  ctx.lineWidth = 3;
-  for (let x = -80; x < width + 80; x += 80) {
-    const offset = (frame * speed * 1.5) % 80;
+    // Front ring arc
+    ctx.save();
+    ctx.translate(planetX, planetY);
+    ctx.rotate(-0.28);
+    ctx.strokeStyle = "rgba(221, 214, 254, 0.65)";
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.moveTo(x - offset, groundY + 45);
-    ctx.lineTo(x + 35 - offset, groundY + 45);
+    ctx.ellipse(0, 0, 74, 15, 0, 0, Math.PI);
+    ctx.stroke();
+    ctx.restore();
+
+    // Layer 3: Distant jagged asteroid field silhouettes
+    const astOff = (scenerySpeed * 0.45) % 190;
+    ctx.fillStyle = "#1e1b4b";
+    for (let ax = -190; ax < width + 190; ax += 190) {
+      const idx = Math.abs(Math.floor(ax / 190));
+      const x = ax - astOff;
+      const y = gY - 46 - ((idx * 29) % 34);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 18, y - 14);
+      ctx.lineTo(x + 38, y - 6);
+      ctx.lineTo(x + 32, y + 14);
+      ctx.lineTo(x + 8, y + 16);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  else if (theme === "temple") {
+    const cOff = (scenerySpeed * 0.6) % 110;
+    for (let colX = -110; colX < width + 110; colX += 110) {
+      const x = colX - cOff;
+      ctx.fillStyle = "#854d0e";
+      ctx.fillRect(x, gY - 105, 20, 105);
+      ctx.fillStyle = "#ca8a04";
+      ctx.fillRect(x - 5, gY - 112, 30, 8);
+      ctx.fillRect(x + 3, gY - 105, 4, 105);
+    }
+  }
+
+  // Horizon atmospheric blending mist (separates background depth from foreground gameplay!)
+  const horizonMist = ctx.createLinearGradient(0, gY - 42, 0, gY);
+  horizonMist.addColorStop(0, "rgba(0, 0, 0, 0)");
+  horizonMist.addColorStop(1, "rgba(15, 23, 42, 0.46)");
+  ctx.fillStyle = horizonMist;
+  ctx.fillRect(0, gY - 42, width, 42);
+
+  // 4. HIGH-TECH TACTICAL TRACK & ROAD DECK
+  ctx.fillStyle = getCachedFloorGradient(b, gY, height);
+  ctx.fillRect(0, gY, width, height - gY);
+
+  // Metallic rail edge + luminous biome accent line
+  ctx.fillStyle = b.groundColor;
+  ctx.fillRect(0, gY, width, 6);
+  ctx.fillStyle = b.markColor;
+  ctx.fillRect(0, gY, width, 2);
+
+  // Perspective deck expansion joints & high-speed kinetic lane chevrons
+  const roadOff = (frame * speed * 1.5) % 90;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+  ctx.lineWidth = 1.5;
+  for (let x = -90; x < width + 90; x += 90) {
+    const jx = x - roadOff;
+    ctx.beginPath();
+    ctx.moveTo(jx, gY + 6);
+    ctx.lineTo(jx - 26, height);
     ctx.stroke();
   }
+
+  // Luminous road lane markers
+  ctx.fillStyle = b.markColor;
+  ctx.globalAlpha = 0.72;
+  for (let x = -90; x < width + 90; x += 90) {
+    const mx = x - roadOff;
+    ctx.beginPath();
+    ctx.moveTo(mx, gY + 34);
+    ctx.lineTo(mx + 34, gY + 34);
+    ctx.lineTo(mx + 26, gY + 38);
+    ctx.lineTo(mx - 8, gY + 38);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1.0;
 }
 
 /* =========================================================
@@ -6150,7 +6652,7 @@ let screenPointerId = null;
 
 window.addEventListener("pointerdown", (e) => {
   if (!gameRunning || paused) return;
-  if (e.target.closest("#controls, #pauseBtn, #modal, .screen, #hud, #quickMenu")) return;
+  if (e.target.closest("#controls, #pauseBtn, #modal, .screen, #hud, #quickMenu, #missionBox, #hudMusicBtn, #hudMoreBtn")) return;
 
   screenPointerId = e.pointerId;
   touchStartY = e.clientY;
@@ -6164,7 +6666,7 @@ window.addEventListener("pointerdown", (e) => {
 
 window.addEventListener("pointermove", (e) => {
   if (!gameRunning || paused || !isHandTouching) return;
-  if (e.target.closest("#controls, #pauseBtn, #modal, .screen, #hud, #quickMenu")) return;
+  if (e.target.closest("#controls, #pauseBtn, #modal, .screen, #hud, #quickMenu, #missionBox, #hudMusicBtn, #hudMoreBtn")) return;
 
   touchVisualX = e.clientX;
   touchVisualY = e.clientY;
@@ -6206,7 +6708,7 @@ window.addEventListener("pointerup", (e) => {
   // Tablet & Mobile Dual-Zone Tap when tapping without dragging:
   // Right half = Jump, Left half = Slide
   if (!touchMoved && gameRunning && !paused) {
-    if (e.target.closest("#controls, #pauseBtn, #modal, .screen, #hud, #quickMenu")) return;
+    if (e.target.closest("#controls, #pauseBtn, #modal, .screen, #hud, #quickMenu, #missionBox, #hudMusicBtn, #hudMoreBtn")) return;
     const tapX = e.clientX;
     const tapY = e.clientY;
 
@@ -6396,7 +6898,8 @@ $("jukeboxBtn")?.addEventListener("click", () => {
   showJukebox();
 });
 
-$("hudMusicBtn")?.addEventListener("click", () => {
+$("hudMusicBtn")?.addEventListener("click", (e) => {
+  e.stopPropagation();
   soundClick();
   cycleMusicTrack();
 });

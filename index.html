@@ -18,7 +18,6 @@
 
   <link rel="icon" href="asbily.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="asbily.svg">
-  <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -100,21 +99,16 @@
     <div class="bottom-section">
 
       <div class="bottom-ad">
-
-        <script>
-          atOptions = {
-            'key': 'bd98fe4815a113f913e44b6bc31b5613',
-            'format': 'iframe',
-            'height': 250,
-            'width': 300,
-            'params': {}
-          };
-        </script>
-
-        <script
-          src="https://www.highrevenueformat.com/bd98fe4815a113f913e44b6bc31b5613/invoke.js">
-        </script>
-
+        <iframe
+          class="ad-frame"
+          width="300"
+          height="250"
+          frameborder="0"
+          scrolling="no"
+          title="Advertisement"
+          style="border:0;width:300px;height:250px;display:block;margin:0 auto;overflow:hidden;"
+          srcdoc="<!DOCTYPE html><html><body style='margin:0;padding:0;overflow:hidden;background:transparent;'><script>window.onerror=function(){return true;};var atOptions={key:'bd98fe4815a113f913e44b6bc31b5613',format:'iframe',height:250,width:300,params:{}};</script><script src='https://www.highrevenueformat.com/bd98fe4815a113f913e44b6bc31b5613/invoke.js'></script></body></html>">
+        </iframe>
       </div>
 
       <div class="copyright">
@@ -310,16 +304,6 @@
       <strong id="hudHoverboardCount">2</strong>
     </button>
 
-    <button id="hudMusicBtn" class="hud-item hud-music-btn" title="Change Soundtrack">
-      <small>BGM</small>
-      <strong id="hudMusicIcon"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></strong>
-    </button>
-
-    <button id="hudMoreBtn" class="hud-item hud-more-btn" title="Quick Options">
-      <small>MORE</small>
-      <strong class="more-icon">⋮</strong>
-    </button>
-
     <button id="pauseBtn" class="pause-btn" title="Pause Game">
       Ⅱ
     </button>
@@ -427,18 +411,30 @@
   </div>
 
 
-  <!-- MISSION -->
-  <div id="missionBox" class="mission hidden">
+  <!-- MISSION BAR (BGM LEFT | MISSION CENTER | MORE RIGHT) -->
+  <div id="missionBox" class="mission-row hidden">
 
-    <span>MISSION</span>
+    <button id="hudMusicBtn" class="mission-side-btn" title="Change Soundtrack" aria-label="Change Soundtrack">
+      <small>BGM</small>
+      <strong id="hudMusicIcon"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></strong>
+    </button>
 
-    <strong id="missionText">
-      Collect 10 coins
-    </strong>
+    <div class="mission">
+      <span>MISSION</span>
 
-    <div class="mission-progress">
-      <div id="missionProgress"></div>
+      <strong id="missionText">
+        Collect 10 coins
+      </strong>
+
+      <div class="mission-progress">
+        <div id="missionProgress"></div>
+      </div>
     </div>
+
+    <button id="hudMoreBtn" class="mission-side-btn" title="Quick Options" aria-label="Quick Options">
+      <small>MORE</small>
+      <strong class="more-icon">⋮</strong>
+    </button>
 
   </div>
 
@@ -490,16 +486,16 @@
 
         <!-- Banner Ad 300x250 -->
         <div id="pauseAdContainer" class="ad-container">
-          <script>
-            var atOptions = {
-              'key': 'bd98fe4815a113f913e44b6bc31b5613',
-              'format': 'iframe',
-              'height': 250,
-              'width': 300,
-              'params': {}
-            };
-          </script>
-          <script src="https://www.highrevenueformat.com/bd98fe4815a113f913e44b6bc31b5613/invoke.js"></script>
+          <iframe
+            class="ad-frame"
+            width="300"
+            height="250"
+            frameborder="0"
+            scrolling="no"
+            title="Advertisement"
+            style="border:0;width:300px;height:250px;display:block;margin:0 auto;overflow:hidden;"
+            srcdoc="<!DOCTYPE html><html><body style='margin:0;padding:0;overflow:hidden;background:transparent;'><script>window.onerror=function(){return true;};var atOptions={key:'bd98fe4815a113f913e44b6bc31b5613',format:'iframe',height:250,width:300,params:{}};</script><script src='https://www.highrevenueformat.com/bd98fe4815a113f913e44b6bc31b5613/invoke.js'></script></body></html>">
+          </iframe>
         </div>
 
         <!-- MAIN MENU Button -->
@@ -604,16 +600,16 @@
 
         <!-- Banner Advertisement -->
         <div id="gameOverAdContainer" class="ad-container">
-          <script>
-            var atOptions = {
-              'key': 'bd98fe4815a113f913e44b6bc31b5613',
-              'format': 'iframe',
-              'height': 250,
-              'width': 300,
-              'params': {}
-            };
-          </script>
-          <script src="https://www.highrevenueformat.com/bd98fe4815a113f913e44b6bc31b5613/invoke.js"></script>
+          <iframe
+            class="ad-frame"
+            width="300"
+            height="250"
+            frameborder="0"
+            scrolling="no"
+            title="Advertisement"
+            style="border:0;width:300px;height:250px;display:block;margin:0 auto;overflow:hidden;"
+            srcdoc="<!DOCTYPE html><html><body style='margin:0;padding:0;overflow:hidden;background:transparent;'><script>window.onerror=function(){return true;};var atOptions={key:'bd98fe4815a113f913e44b6bc31b5613',format:'iframe',height:250,width:300,params:{}};</script><script src='https://www.highrevenueformat.com/bd98fe4815a113f913e44b6bc31b5613/invoke.js'></script></body></html>">
+          </iframe>
         </div>
 
         <!-- MAIN MENU -->
@@ -633,13 +629,6 @@
 </div>
 
 <script src="script.js"></script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    });
-  }
-</script>
 
 </body>
 </html>
