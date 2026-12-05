@@ -15,7 +15,7 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "UNITY_GAME_ID", "\"800489935\"")
+        buildConfigField("String", "UNITY_GAME_ID", "\"800487248\"")
         buildConfigField("String", "UNITY_REWARDED_ID", "\"BP_Rewarded_Android\"")
         buildConfigField("String", "UNITY_INTERSTITIAL_ID", "\"BP_Interstitial_Android\"")
         buildConfigField("String", "UNITY_BANNER_ID", "\"BP_Banner_Android\"")
