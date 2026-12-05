@@ -19,6 +19,7 @@ android {
         buildConfigField("String", "UNITY_REWARDED_ID", "\"BP_Rewarded_Android\"")
         buildConfigField("String", "UNITY_INTERSTITIAL_ID", "\"BP_Interstitial_Android\"")
         buildConfigField("String", "UNITY_BANNER_ID", "\"BP_Banner_Android\"")
+        buildConfigField("Boolean", "UNITY_TEST_MODE", "false")
     }
 
     buildTypes {
@@ -30,12 +31,10 @@ android {
                 "proguard-rules.pro"
             )
             signingConfig = signingConfigs.getByName("debug")
-            buildConfigField("Boolean", "UNITY_TEST_MODE", "false")
         }
         debug {
             applicationIdSuffix = ".debug"
             isDebuggable = true
-            buildConfigField("Boolean", "UNITY_TEST_MODE", "true")
         }
     }
 

@@ -34,6 +34,7 @@ class UnityAdsManager(
 
     private var bannerView: BannerView? = null
     private var isBannerLoaded = false
+    private var isBannerLoading = false
     private var bannerRetryCount = 0
 
     private var isRewardedReady = false
@@ -101,8 +102,21 @@ class UnityAdsManager(
             if (isDestroyed) return@post
             currentScreen = screen
             updateBannerVisibility()
-            if (isInitialized && !isBannerLoaded && (screen == "home" || screen == "pause" || screen == "gameover")) {
-                loadBanner()
+            if (shouldShowBannerForScreen(screen)) {
+                if (!isInitialized) {
+                    initialize()
+                } else if (!isBannerLoaded && !isBannerLoading) {
+                    bannerRetryCount = 0
+                    loadBanner()
+                }
+            }
+            if (isInitialized && !isRewardedReady && !isRewardedLoading) {
+                rewardedRetryCount = 0
+                loadRewarded()
+            }
+            if (isInitialized && !isInterstitialReady && !isInterstitialLoading) {
+                interstitialRetryCount = 0
+                loadInterstitial()
             }
         }
     }
@@ -126,7 +140,8 @@ class UnityAdsManager(
     }
 
     private fun loadBanner() {
-        if (isDestroyed || !isInitialized || isBannerLoaded) return
+        if (isDestroyed || !isInitialized || isBannerLoaded || isBannerLoading) return
+        isBannerLoading = true
         bannerView?.destroy()
         bannerContainer.removeAllViews()
 
@@ -135,6 +150,7 @@ class UnityAdsManager(
             override fun onBannerLoaded(loadedView: BannerView) {
                 mainHandler.post {
                     if (isDestroyed) return@post
+                    isBannerLoading = false
                     isBannerLoaded = true
                     bannerRetryCount = 0
                     val lp = FrameLayout.LayoutParams(
@@ -145,6 +161,7 @@ class UnityAdsManager(
                     }
                     bannerContainer.removeAllViews()
                     bannerContainer.addView(loadedView, lp)
+                    bannerContainer.requestLayout()
                     updateBannerVisibility()
                 }
             }
@@ -152,6 +169,7 @@ class UnityAdsManager(
             override fun onBannerFailedToLoad(failedView: BannerView, errorInfo: BannerErrorInfo) {
                 mainHandler.post {
                     if (isDestroyed) return@post
+                    isBannerLoading = false
                     isBannerLoaded = false
                     updateBannerVisibility()
                     if (bannerRetryCount < MAX_RETRY) {
@@ -316,6 +334,8 @@ class UnityAdsManager(
                 return@post
             }
 
+            rewardedRetryCount = 0
+            interstitialRetryCount = 0
             loadRewarded()
             loadInterstitial()
             notifyFullScreenResult(granted = false, message = "", useFallback = true)
@@ -439,8 +459,21 @@ class UnityAdsManager(
     }
 
     fun onResume() {
-        if (isInitialized && !isBannerLoaded && shouldShowBannerForScreen(currentScreen)) {
+        if (!isInitialized) {
+            initialize()
+            return
+        }
+        if (!isBannerLoaded && !isBannerLoading && shouldShowBannerForScreen(currentScreen)) {
+            bannerRetryCount = 0
             loadBanner()
+        }
+        if (!isRewardedReady && !isRewardedLoading) {
+            rewardedRetryCount = 0
+            loadRewarded()
+        }
+        if (!isInterstitialReady && !isInterstitialLoading) {
+            interstitialRetryCount = 0
+            loadInterstitial()
         }
     }
 

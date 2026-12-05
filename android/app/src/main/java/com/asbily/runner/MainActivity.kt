@@ -142,7 +142,7 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
             setSupportMultipleWindows(true)
             cacheMode = WebSettings.LOAD_DEFAULT
-            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         }
 
         webView.addJavascriptInterface(AndroidAdsBridge(), "AndroidAds")
@@ -159,6 +159,30 @@ class MainActivity : AppCompatActivity() {
                     try {
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(href)))
                     } catch (_: Exception) {}
+                    return false
+                }
+                if (isUserGesture && resultMsg != null) {
+                    val tempWebView = WebView(this@MainActivity).apply {
+                        webViewClient = object : WebViewClient() {
+                            override fun shouldOverrideUrlLoading(
+                                wv: WebView,
+                                request: WebResourceRequest
+                            ): Boolean {
+                                try {
+                                    startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                                } catch (_: Exception) {}
+                                wv.destroy()
+                                return true
+                            }
+                        }
+                    }
+                    val transport = resultMsg.obj as? WebView.WebViewTransport
+                    if (transport != null) {
+                        transport.webView = tempWebView
+                        resultMsg.sendToTarget()
+                        return true
+                    }
+                    tempWebView.destroy()
                 }
                 return false
             }

@@ -1419,11 +1419,28 @@ const AdsterraRewards = {
   pendingNativeSession: null,
   countdownTimer: null,
   initialized: false,
+  bannerRefreshTimestamps: {},
 
   buildBannerHtml() {
     const k = ADSTERRA_CONFIG.bannerKey;
     const url = ADSTERRA_CONFIG.invokeUrl;
     return `<!DOCTYPE html><html><body style='margin:0;padding:0;overflow:hidden;background:transparent;'><script>window.onerror=function(){return true;};var atOptions={key:'${k}',format:'iframe',height:250,width:300,params:{}};<\/script><script src='${url}'><\/script></body></html>`;
+  },
+
+  refreshBannerSlot(containerId, minIntervalMs = 60000) {
+    const container = $(containerId);
+    if (!container) return;
+    const frame = container.querySelector("iframe.ad-frame");
+    if (!frame) return;
+    const now = Date.now();
+    const last = Number(this.bannerRefreshTimestamps[containerId] || 0);
+    if (last && now - last < minIntervalMs) return;
+    this.bannerRefreshTimestamps[containerId] = now;
+    requestAnimationFrame(() => {
+      try {
+        frame.srcdoc = this.buildBannerHtml();
+      } catch (_) {}
+    });
   },
 
   init() {
@@ -1595,6 +1612,7 @@ function showMenu() {
   stopBGM();
   $("menuScreen")?.classList.remove("hidden");
   updateMenuStats();
+  AdsterraRewards.refreshBannerSlot("menuAdContainer");
   UnityBridge.notifyScreen("home");
 }
 
@@ -1853,6 +1871,7 @@ function pauseGame() {
     pauseScreen.classList.remove("hidden");
     pauseScreen.scrollTop = 0;
   }
+  AdsterraRewards.refreshBannerSlot("pauseAdContainer");
   UnityBridge.notifyScreen("pause");
 }
 
@@ -1970,6 +1989,7 @@ function endGame() {
   }
 
   updateWatchAdButton();
+  AdsterraRewards.refreshBannerSlot("gameOverAdContainer");
   UnityBridge.notifyScreen("gameover");
 
   clearTimeout(gameOverInterstitialTimer);

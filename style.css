@@ -511,12 +511,6 @@ button {
   position: relative;
 }
 
-body.unity-banner-active #menuAdContainer,
-body.unity-banner-active #pauseAdContainer,
-body.unity-banner-active #gameOverAdContainer {
-  display: none !important;
-}
-
 .adsterra-banner-wrapper {
   width: 300px;
   height: 250px;
