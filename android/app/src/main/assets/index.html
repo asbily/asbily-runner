@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+  <meta name="theme-color" content="#111111">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Asbily Runner">
+
+  <title>Asbily Runner</title>
+  <meta name="description" content="An endless runner web game where you run, collect coins, use power-ups, and survive.">
+  <meta property="og:title" content="Asbily Runner">
+  <meta property="og:description" content="An endless runner web game where you run, collect coins, use power-ups, and survive.">
+
+  <link rel="icon" href="asbily.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="asbily.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div id="app">
+
+  <!-- TOP ERROR / NOTICE -->
+  <div id="topAlert" class="top-alert hidden">
+    <div class="alert-icon"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+
+    <div class="alert-content">
+      <strong id="alertTitle">Notice</strong>
+      <small id="alertMessage"></small>
+    </div>
+
+    <button id="alertClose">×</button>
+  </div>
+
+  <!-- CONTROLLER / TV REMOTE BADGE -->
+  <div id="controllerBadge" class="controller-badge hidden">
+    <span id="controllerBadgeIcon"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg></span>
+    <span id="controllerBadgeText">Gamepad Connected</span>
+  </div>
+
+
+  <!-- LOADING -->
+  <section id="loadingScreen" class="screen loading-screen">
+
+    <div class="game-logo">
+
+      <img
+        src="asbily.svg"
+        alt="Asbily"
+        class="asbily-logo"
+      >
+
+      <div class="game-name">
+
+        <div class="asbily-name">
+          Asbily
+        </div>
+
+        <div class="runner-name">
+          Runner
+        </div>
+
+      </div>
+
+    </div>
+
+    <div
+      id="loadingTagline"
+      class="loading-tagline">
+    </div>
+
+    <div
+      id="loadingText"
+      class="loading-text">
+      LOADING.
+    </div>
+
+    <div
+      id="loadingPercent"
+      class="loading-percent">
+      0%
+    </div>
+
+    <div class="loading-loader">
+
+      <div
+        id="loaderFill"
+        class="loader-fill">
+      </div>
+
+    </div>
+
+    <!-- ADS + COPYRIGHT -->
+    <div class="bottom-section">
+
+      <div class="bottom-ad">
+        <iframe
+          class="ad-frame"
+          width="300"
+          height="250"
+          frameborder="0"
+          scrolling="no"
+          title="Advertisement"
+          style="border:0;width:300px;height:250px;display:block;margin:0 auto;overflow:hidden;"
+          srcdoc="<!DOCTYPE html><html><body style='margin:0;padding:0;overflow:hidden;background:transparent;'><script>window.onerror=function(){return true;};var atOptions={key:'bd98fe4815a113f913e44b6bc31b5613',format:'iframe',height:250,width:300,params:{}};</script><script src='https://www.highrevenueformat.com/bd98fe4815a113f913e44b6bc31b5613/invoke.js'></script></body></html>">
+        </iframe>
+      </div>
+
+      <div class="copyright">
+        © 2026 Asbily
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- MAIN MENU -->
+  <section id="menuScreen" class="screen hidden">
+    <div class="screen-scroll-container">
+
+      <!-- PLAYER PROFILE CARD (XP & LEVEL) -->
+      <div id="playerProfileCard" class="player-profile-card" title="Click to view Player Profile & Customization">
+        <div class="player-avatar-badge" id="playerAvatarBadge"><svg class="tac-ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 6v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V6l-8-4z"/><circle cx="12" cy="11" r="3"/></svg></div>
+        <div class="player-info-meta">
+          <div class="player-name-line">
+            <strong id="playerProfileName">Runner</strong>
+            <span class="player-level-pill" id="playerLevelPill">Lv. 1</span>
+          </div>
+          <div class="player-xp-track">
+            <div id="playerXpFill" class="player-xp-fill"></div>
+          </div>
+          <small id="playerXpText" class="player-xp-text">0 / 250 XP</small>
+        </div>
+        <button id="profileBtn" class="profile-pill-btn"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Profile</button>
+      </div>
+
+      <!-- LIVE EVENT TICKER -->
+      <div id="eventTicker" class="event-ticker">
+        <span class="event-pulsar"><svg class="tac-ico" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+        <span id="eventTickerText">EVENT: Double Coins & Star Crystals Weekend!</span>
+      </div>
+
+      <div class="brand">ASBILY</div>
+
+      <h1>RUNNER</h1>
+
+      <p class="tagline">
+        Run • Collect • Survive
+      </p>
+
+      <button id="startBtn" class="main-btn">
+        ▶ START GAME
+      </button>
+
+      <div class="menu-stats">
+
+        <div>
+          <span>BEST SCORE</span>
+          <strong id="bestScore">0</strong>
+        </div>
+
+        <div>
+          <span>BEST DISTANCE</span>
+          <strong id="bestDistance">0m</strong>
+        </div>
+
+        <div>
+          <span>TOTAL COINS</span>
+          <strong id="totalCoins">0</strong>
+        </div>
+
+      </div>
+
+      <div class="menu-buttons">
+
+        <button id="upgradesBtn" class="small-btn highlight-btn">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> UPGRADES <span id="upgradeBadge" class="btn-badge hidden">READY</span>
+        </button>
+
+        <button id="charactersBtn" class="small-btn highlight-btn">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> CHARACTERS
+        </button>
+
+        <button id="worldMapBtn" class="small-btn highlight-btn world-highlight">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> WORLD MAP
+        </button>
+
+        <button id="spinBtn" class="small-btn highlight-btn spin-highlight">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M12 2v7M12 15v7M2 12h7M15 12h7"/></svg> LUCKY SPIN <span id="spinBadge" class="btn-badge spin-badge">FREE</span>
+        </button>
+
+        <button id="dailyRewardBtn" class="small-btn highlight-btn daily-highlight">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg> DAILY REWARD <span id="dailyBadge" class="btn-badge daily-badge">DAY 1</span>
+        </button>
+
+        <button id="petsBtn" class="small-btn">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg> DRONES & UNITS
+        </button>
+
+        <button id="seasonBtn" class="small-btn highlight-btn season-highlight">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> SEASON PASS
+        </button>
+
+        <button id="leaderboardBtn" class="small-btn">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg> LEADERBOARDS
+        </button>
+
+        <button id="modesBtn" class="small-btn">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg> GAME MODES
+        </button>
+
+        <button id="missionsBtn" class="small-btn">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> MISSIONS
+        </button>
+
+        <button id="achievementBtn" class="small-btn">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg> ACHIEVEMENTS
+        </button>
+
+        <button id="jukeboxBtn" class="small-btn">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg> JUKEBOX
+        </button>
+
+        <button id="statsBtn" class="small-btn">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> STATISTICS
+        </button>
+
+        <button id="settingsBtn" class="small-btn">
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> SETTINGS
+        </button>
+
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- MODAL -->
+  <div id="modal" class="modal hidden">
+
+    <div class="modal-box">
+
+      <button id="modalClose" class="modal-close">
+        ×
+      </button>
+
+      <h2 id="modalTitle">
+        Menu
+      </h2>
+
+      <div id="modalContent"></div>
+
+    </div>
+
+  </div>
+
+
+  <!-- GAME HUD -->
+  <header id="hud" class="hud hidden">
+
+    <div class="hud-item">
+      <small>SCORE</small>
+      <strong id="score">0</strong>
+    </div>
+
+    <div class="hud-item">
+      <small>CREDITS</small>
+      <strong id="coins">0</strong>
+    </div>
+
+    <div class="hud-item">
+      <small id="hudBiome">CITY</small>
+      <strong id="level">1</strong>
+    </div>
+
+    <div class="hud-item">
+      <small>VITALS</small>
+      <strong id="lives">3</strong>
+    </div>
+
+    <div id="hudCombo" class="hud-item hud-combo hidden">
+      <small>COMBO</small>
+      <strong id="comboText">x2</strong>
+    </div>
+
+    <div id="timeAttackHud" class="hud-item hud-time-item hidden">
+      <small>TIME</small>
+      <strong id="timeAttackSec">90s</strong>
+    </div>
+
+    <div class="hud-item hud-xp-item">
+      <small id="hudPlayerLevel">Lv. 1</small>
+      <strong id="hudPlayerXp">+0 XP</strong>
+    </div>
+
+    <button id="hudHoverboardBtn" class="hud-item hud-hoverboard-btn" title="Activate Hoverboard (Protects 1 Crash)">
+      <small>BOARD</small>
+      <strong id="hudHoverboardCount">2</strong>
+    </button>
+
+    <button id="pauseBtn" class="pause-btn" title="Pause Game">
+      Ⅱ
+    </button>
+
+  </header>
+
+  <!-- QUICK OPTIONS DRAWER -->
+  <div id="quickMenu" class="quick-menu hidden">
+    <div class="quick-menu-header">
+      <strong>QUICK OPTIONS</strong>
+      <button id="quickMenuClose" class="quick-close-btn">&times;</button>
+    </div>
+    <div class="quick-menu-grid">
+      <button id="quickStatsBtn" class="quick-btn"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Statistics</button>
+      <button id="quickSoundBtn" class="quick-btn">Sound: ON</button>
+      <button id="quickShakeBtn" class="quick-btn">Shake: ON</button>
+      <button id="quickMissionsBtn" class="quick-btn"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg> Missions</button>
+    </div>
+  </div>
+
+  <!-- MULTI-PHASE BOSS BATTLE HUD -->
+  <div id="bossHud" class="boss-hud hidden">
+    <div class="boss-hud-header">
+      <span id="bossAvatar"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="3" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="21" y2="12"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></span>
+      <span id="bossName">CYBER MECH TITAN</span>
+      <span id="bossHpText">100 / 100 HP</span>
+    </div>
+    <div class="boss-hp-track">
+      <div id="bossHpFill" class="boss-hp-fill"></div>
+    </div>
+  </div>
+
+  <!-- CHASER BOSS DANGER HUD -->
+  <div id="chaserHud" class="chaser-hud hidden">
+    <div class="chaser-hud-row">
+      <span class="chaser-hud-badge">MECH-01</span>
+      <span id="chaserHudStatus">WARNING: OUTRUN THE CHASER!</span>
+      <span id="chaserHudDist" class="chaser-dist-text">120m</span>
+    </div>
+    <div class="chaser-progress-track">
+      <div id="chaserProgressFill" class="chaser-progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- LEVEL UP ANNOUNCEMENT BANNER -->
+  <div id="levelUpBanner" class="level-banner hidden">
+    <span id="levelBannerTag">STAGE REACHED</span>
+    <h2 id="levelBannerTitle">LEVEL 2</h2>
+    <p id="levelBannerDesc">Neon Sunset Metropolis</p>
+  </div>
+
+
+  <!-- GAME -->
+  <canvas id="gameCanvas"></canvas>
+
+
+  <!-- POWER UPS -->
+  <div id="powerups" class="powerups hidden">
+
+    <div id="hoverboardPower" class="power hidden" title="Hoverboard Active: Crash Shield!">
+      <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15h20l-2 4H4l-2-4z"/><path d="M7 15V9h10v6"/></svg>
+      <small id="hoverboardTimer">0</small>
+    </div>
+
+    <div id="jetpackPower" class="power hidden" title="Jetpack Flight: Soar & Collect Sky Coins!">
+      <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>
+      <small id="jetpackTimer">0</small>
+    </div>
+
+    <div id="titanPower" class="power hidden" title="Mega Titan: Smash All Obstacles!">
+      <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/><circle cx="12" cy="12" r="3"/></svg>
+      <small id="titanTimer">0</small>
+    </div>
+
+    <div id="shieldPower" class="power hidden">
+      <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <small id="shieldTimer">0</small>
+    </div>
+
+    <div id="magnetPower" class="power hidden">
+      <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15z"/></svg>
+      <small id="magnetTimer">0</small>
+    </div>
+
+    <div id="boostPower" class="power hidden">
+      <svg class="tac-ico" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <small id="boostTimer">0</small>
+    </div>
+
+    <div id="slowPower" class="power hidden">
+      <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <small id="slowTimer">0</small>
+    </div>
+
+    <div id="freezePower" class="power hidden" title="Frost Freeze Active: Obstacles Frozen!">
+      <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><path d="m20 16-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/></svg>
+      <small id="freezeTimer">0</small>
+    </div>
+
+    <div id="doubleScorePower" class="power hidden" title="2X Double Score Active!">
+      <span style="font-size:13px;font-weight:900;letter-spacing:-0.5px;">2X</span>
+      <small id="doubleScoreTimer">0</small>
+    </div>
+
+  </div>
+
+
+  <!-- MISSION BAR (BGM LEFT | MISSION CENTER | MORE RIGHT) -->
+  <div id="missionBox" class="mission-row hidden">
+
+    <button id="hudMusicBtn" class="mission-side-btn" title="Change Soundtrack" aria-label="Change Soundtrack">
+      <small>BGM</small>
+      <strong id="hudMusicIcon"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></strong>
+    </button>
+
+    <div class="mission">
+      <span>MISSION</span>
+
+      <strong id="missionText">
+        Collect 10 coins
+      </strong>
+
+      <div class="mission-progress">
+        <div id="missionProgress"></div>
+      </div>
+    </div>
+
+    <button id="hudMoreBtn" class="mission-side-btn" title="Quick Options" aria-label="Quick Options">
+      <small>MORE</small>
+      <strong class="more-icon">⋮</strong>
+    </button>
+
+  </div>
+
+
+  <!-- CONTROLS -->
+  <div id="controls" class="controls hidden">
+
+    <button id="slideBtn" class="control-btn" aria-label="Slide down">
+      ↓
+      <small>SLIDE</small>
+    </button>
+
+    <div class="desktop-hint">
+      [W / ↑ / Space] Jump &bull; [S / ↓] Slide &bull; [P] Pause
+    </div>
+
+    <button id="jumpBtn" class="control-btn" aria-label="Jump up">
+      ↑
+      <small>JUMP</small>
+    </button>
+
+  </div>
+
+
+  <!-- PAUSE -->
+  <section id="pauseScreen" class="screen overlay hidden">
+    <main class="pause-container">
+
+      <!-- Asbily Runner Image -->
+      <img
+        class="logo"
+        src="type.png"
+        alt="Asbily Runner"
+      >
+
+      <!-- Image er niche GAME PAUSED -->
+      <h1 class="pause-title">GAME PAUSED</h1>
+
+      <div class="buttons">
+
+        <!-- RESUME Button with Play Icon -->
+        <button
+          class="btn resume-btn"
+          id="resumeBtn"
+          type="button"
+        >
+          <span class="play-icon">&#9658;</span> RESUME
+        </button>
+
+        <!-- Banner Ad 300x250 -->
+        <div id="pauseAdContainer" class="ad-container">
+          <iframe
+            class="ad-frame"
+            width="300"
+            height="250"
+            frameborder="0"
+            scrolling="no"
+            title="Advertisement"
+            style="border:0;width:300px;height:250px;display:block;margin:0 auto;overflow:hidden;"
+            srcdoc="<!DOCTYPE html><html><body style='margin:0;padding:0;overflow:hidden;background:transparent;'><script>window.onerror=function(){return true;};var atOptions={key:'bd98fe4815a113f913e44b6bc31b5613',format:'iframe',height:250,width:300,params:{}};</script><script src='https://www.highrevenueformat.com/bd98fe4815a113f913e44b6bc31b5613/invoke.js'></script></body></html>">
+          </iframe>
+        </div>
+
+        <!-- MAIN MENU Button -->
+        <button
+          class="btn menu-btn"
+          id="pauseMenuBtn"
+          type="button"
+        >
+          MAIN MENU
+        </button>
+
+      </div>
+
+    </main>
+  </section>
+
+
+  <!-- GAME OVER -->
+  <section id="gameOverScreen" class="screen overlay hidden">
+    <main class="gameover-container">
+
+      <!-- Asbily Runner Logo -->
+      <img
+        class="logo"
+        src="type.png"
+        alt="Asbily Runner"
+      >
+
+      <!-- Game Over -->
+      <h1 class="gameover-title">GAME OVER</h1>
+
+      <!-- Score & Stats Panel -->
+      <section class="score-panel">
+        <div class="stat-row">
+          <span>Score</span>
+          <div class="stat-value">
+            <span id="finalScore">0</span>
+            <span class="new-record-badge" id="newRecordBadge">NEW RECORD!</span>
+          </div>
+        </div>
+        <div class="stat-row">
+          <span>Coins</span>
+          <span class="stat-value" id="finalCoins">0</span>
+        </div>
+        <div class="stat-row">
+          <span>Distance</span>
+          <span class="stat-value" id="finalDistance">0m</span>
+        </div>
+        <div class="stat-row">
+          <span>Level</span>
+          <span class="stat-value" id="finalLevel">1 (CYBER CITY)</span>
+        </div>
+        <div class="stat-row">
+          <span>Best</span>
+          <span class="stat-value" id="finalBest">0</span>
+        </div>
+        <div class="stat-row">
+          <span>XP Gained</span>
+          <span class="stat-value" id="finalXp">+0 XP</span>
+        </div>
+
+        <!-- XP Progress Bar -->
+        <div class="xp-section">
+          <div class="xp-header">
+            <span>NEXT LEVEL PROGRESS</span>
+            <span id="xpProgressText">0 / 250 XP</span>
+          </div>
+          <div class="xp-bar-bg">
+            <div class="xp-bar-fill" id="xpBarFill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mission Progress Box -->
+      <div class="mission-box" id="gameOverMissionBox">
+        <div class="mission-title">MISSION PROGRESS</div>
+        <div class="mission-info">
+          <span id="gameOverMissionName">Collect 50 Coins</span>
+          <span class="mission-status status-progress" id="gameOverMissionStatus">IN PROGRESS</span>
+        </div>
+      </div>
+
+      <div class="buttons">
+
+        <!-- REVIVE BUTTON -->
+        <button
+          class="btn revive-btn hidden"
+          id="reviveBtn"
+          type="button"
+        >
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> REVIVE (50 CR)
+        </button>
+
+        <!-- PLAY AGAIN -->
+        <button
+          class="btn play-btn"
+          id="restartBtn"
+          type="button"
+        >
+          ↺ PLAY AGAIN
+        </button>
+
+        <!-- Banner Advertisement -->
+        <div id="gameOverAdContainer" class="ad-container">
+          <iframe
+            class="ad-frame"
+            width="300"
+            height="250"
+            frameborder="0"
+            scrolling="no"
+            title="Advertisement"
+            style="border:0;width:300px;height:250px;display:block;margin:0 auto;overflow:hidden;"
+            srcdoc="<!DOCTYPE html><html><body style='margin:0;padding:0;overflow:hidden;background:transparent;'><script>window.onerror=function(){return true;};var atOptions={key:'bd98fe4815a113f913e44b6bc31b5613',format:'iframe',height:250,width:300,params:{}};</script><script src='https://www.highrevenueformat.com/bd98fe4815a113f913e44b6bc31b5613/invoke.js'></script></body></html>">
+          </iframe>
+        </div>
+
+        <!-- MAIN MENU -->
+        <button
+          class="btn menu-btn"
+          id="gameOverMenuBtn"
+          type="button"
+        >
+          MAIN MENU
+        </button>
+
+      </div>
+
+    </main>
+  </section>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
