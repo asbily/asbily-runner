@@ -85,10 +85,15 @@ class UnityAdsManager(
                         isInitializing = false
                         isInitialized = false
                         updateBannerVisibility()
+                        mainHandler.postDelayed({ initialize() }, 5_000L)
                     }
                 }
             }
         )
+    }
+
+    private fun dpToPx(dp: Int): Int {
+        return Math.round(dp * activity.resources.displayMetrics.density)
     }
 
     private fun preloadAll() {
@@ -154,11 +159,12 @@ class UnityAdsManager(
                     isBannerLoaded = true
                     bannerRetryCount = 0
                     val lp = FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
+                        dpToPx(320),
+                        dpToPx(50)
                     ).apply {
                         gravity = Gravity.CENTER
                     }
+                    bannerContainer.minimumHeight = dpToPx(50)
                     bannerContainer.removeAllViews()
                     bannerContainer.addView(loadedView, lp)
                     bannerContainer.requestLayout()
@@ -266,7 +272,14 @@ class UnityAdsManager(
     fun showFullScreenGiftAd() {
         mainHandler.post {
             if (isDestroyed) return@post
-            if (isFullScreenShowing) return@post
+            if (isFullScreenShowing) {
+                notifyFullScreenResult(
+                    granted = false,
+                    message = "Ad is already open. Please finish it first.",
+                    useFallback = false
+                )
+                return@post
+            }
 
             if (!isInitialized) {
                 initialize()
@@ -292,6 +305,7 @@ class UnityAdsManager(
                             mainHandler.post {
                                 isFullScreenShowing = false
                                 lastPassiveInterstitialMs = System.currentTimeMillis()
+                                rewardedRetryCount = 0
                                 loadRewarded()
                                 if (state == UnityAds.UnityAdsShowCompletionState.COMPLETED) {
                                     notifyFullScreenResult(
@@ -316,6 +330,7 @@ class UnityAdsManager(
                         ) {
                             mainHandler.post {
                                 isFullScreenShowing = false
+                                rewardedRetryCount = 0
                                 loadRewarded()
                                 if (isInterstitialReady) {
                                     showInterstitialForGift()
@@ -364,6 +379,8 @@ class UnityAdsManager(
                     mainHandler.post {
                         isFullScreenShowing = false
                         lastPassiveInterstitialMs = System.currentTimeMillis()
+                        interstitialRetryCount = 0
+                        rewardedRetryCount = 0
                         loadInterstitial()
                         loadRewarded()
                         notifyFullScreenResult(
@@ -381,6 +398,7 @@ class UnityAdsManager(
                 ) {
                     mainHandler.post {
                         isFullScreenShowing = false
+                        interstitialRetryCount = 0
                         loadInterstitial()
                         notifyFullScreenResult(granted = false, message = "", useFallback = true)
                     }
@@ -429,6 +447,7 @@ class UnityAdsManager(
                     mainHandler.post {
                         isFullScreenShowing = false
                         lastPassiveInterstitialMs = System.currentTimeMillis()
+                        interstitialRetryCount = 0
                         loadInterstitial()
                     }
                 }
@@ -440,6 +459,7 @@ class UnityAdsManager(
                 ) {
                     mainHandler.post {
                         isFullScreenShowing = false
+                        interstitialRetryCount = 0
                         loadInterstitial()
                     }
                 }

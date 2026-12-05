@@ -1608,6 +1608,7 @@ function hideAllScreens() {
 
 function showMenu() {
   clearTimeout(gameOverInterstitialTimer);
+  AdsterraRewards.pendingNativeSession = null;
   hideAllScreens();
   stopBGM();
   $("menuScreen")?.classList.remove("hidden");
@@ -5337,7 +5338,7 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
     <div class="shop-ad-gift-banner">
       <div>
         <strong>Sponsored Gift Drop <span class="ad-only-badge">AD ONLY</span></strong>
-        <small>Watch an Adsterra ad to claim +35 CR &amp; +1 Hoverboard gift!</small>
+        <small>Watch a short ad to claim +35 CR &amp; +1 Hoverboard gift!</small>
       </div>
       <button id="shopAdGiftBtn" class="ad-action-btn" type="button">WATCH AD</button>
     </div>
@@ -5361,7 +5362,7 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
     soundClick();
     AdsterraRewards.open({
       title: "Sponsored Gift Drop",
-      desc: "Watch this Adsterra ad to claim +35 Credits and +1 Hoverboard!",
+      desc: "Watch this short ad to claim +35 Credits and +1 Hoverboard!",
       claimLabel: "CLAIM +35 CR & +1 BOARD",
       rewardFn: () => {
         totalCoins += 35;
@@ -5454,7 +5455,7 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
       soundClick();
       AdsterraRewards.open({
         title: `Upgrade ${cfg.name}`,
-        desc: `Watch this Adsterra ad to gain +15 CR gift and advance ${cfg.name} (${getAdProgress(`upg:${id}`) + 1}/${adReq}).`,
+        desc: `Watch this short ad to gain +15 CR gift and advance ${cfg.name} (${getAdProgress(`upg:${id}`) + 1}/${adReq}).`,
         claimLabel: "CLAIM PROGRESS +15 CR",
         rewardFn: () => {
           const nextProg = getAdProgress(`upg:${id}`) + 1;
@@ -5488,7 +5489,7 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
       soundClick();
       AdsterraRewards.open({
         title: `Unlock ${cfg.name}`,
-        desc: `Watch this Adsterra ad to claim +15 CR gift and progress toward unlocking ${cfg.name} (${getAdProgress(`upg:${id}`) + 1}/${adReq}).`,
+        desc: `Watch this short ad to claim +15 CR gift and progress toward unlocking ${cfg.name} (${getAdProgress(`upg:${id}`) + 1}/${adReq}).`,
         claimLabel: "CLAIM PROGRESS +15 CR",
         rewardFn: () => {
           const nextProg = getAdProgress(`upg:${id}`) + 1;
@@ -5649,7 +5650,7 @@ function showCharacters() {
       soundClick();
       AdsterraRewards.open({
         title: `Unlock ${char.name}`,
-        desc: `Watch this Adsterra ad to claim +${giftAmt} CR gift and progress toward unlocking ${char.name} (${getAdProgress(`char:${id}`) + 1}/${adReq}).`,
+        desc: `Watch this short ad to claim +${giftAmt} CR gift and progress toward unlocking ${char.name} (${getAdProgress(`char:${id}`) + 1}/${adReq}).`,
         claimLabel: `CLAIM +${giftAmt} CR & PROGRESS`,
         rewardFn: () => {
           const nextProg = getAdProgress(`char:${id}`) + 1;
@@ -5766,7 +5767,7 @@ function showPets() {
       soundClick();
       AdsterraRewards.open({
         title: `Unlock ${pet.name}`,
-        desc: `Watch this Adsterra ad to claim +${giftAmt} CR gift and progress toward ${pet.name} (${getAdProgress(`pet:${id}`) + 1}/${adReq}).`,
+        desc: `Watch this short ad to claim +${giftAmt} CR gift and progress toward ${pet.name} (${getAdProgress(`pet:${id}`) + 1}/${adReq}).`,
         claimLabel: `CLAIM +${giftAmt} CR & PROGRESS`,
         rewardFn: () => {
           const nextProg = getAdProgress(`pet:${id}`) + 1;
@@ -5873,7 +5874,7 @@ function showLuckySpin() {
           WATCH AD FOR GIFT SPIN (+20 CR)
         </button>
         <small id="spinHintText" style="color: #334155; font-size: 12px; font-weight: 600;">
-          ${isFree ? 'Free spin available now! After free spin, watch an ad for a gift spin.' : 'Spin with 50 CR or watch an Adsterra ad for a free spin + 20 CR gift!'}
+          ${isFree ? 'Free spin available now! After free spin, watch an ad for a gift spin.' : 'Spin with 50 CR or watch a short ad for a free spin + 20 CR gift!'}
         </small>
         <div id="wheelResultBox"></div>
       </div>
@@ -5900,7 +5901,7 @@ function showLuckySpin() {
     if (hint) {
       hint.textContent = freeNow
         ? "Free spin available now! After free spin, watch an ad for a gift spin."
-        : "Spin with 50 CR or watch an Adsterra ad for a free spin + 20 CR gift!";
+        : "Spin with 50 CR or watch a short ad for a free spin + 20 CR gift!";
     }
   };
 
@@ -5930,7 +5931,7 @@ function showLuckySpin() {
     soundClick();
     AdsterraRewards.open({
       title: "Lucky Spin Gift Ad",
-      desc: "Watch this Adsterra ad to unlock a free Lucky Spin + a +20 CR bonus gift!",
+      desc: "Watch this short ad to unlock a free Lucky Spin + a +20 CR bonus gift!",
       claimLabel: "SPIN WHEEL +20 CR GIFT",
       rewardFn: () => {
         totalCoins += 20;
@@ -6141,7 +6142,7 @@ function showDailyRewards() {
     soundClick();
     AdsterraRewards.open({
       title: "Daily Bonus Ad Gift",
-      desc: "Watch this Adsterra ad to claim your daily extra gift (+30 Credits & +1 Hoverboard)!",
+      desc: "Watch this short ad to claim your daily extra gift (+30 Credits & +1 Hoverboard)!",
       claimLabel: "CLAIM +30 CR & +1 BOARD",
       rewardFn: () => {
         lastDailyAdDate = todayKey;
@@ -7374,7 +7375,7 @@ $("watchAdReviveBtn")?.addEventListener("click", () => {
   soundClick();
   AdsterraRewards.open({
     title: "Watch Ad & Continue",
-    desc: "View this Adsterra ad to revive immediately and claim +15 CR gift!",
+    desc: "Watch this short ad to revive immediately and claim +15 CR gift!",
     claimLabel: "REVIVE +15 CR GIFT",
     rewardFn: () => {
       revivePlayerWithReward();
