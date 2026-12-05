@@ -511,6 +511,12 @@ button {
   position: relative;
 }
 
+body.unity-banner-active #menuAdContainer,
+body.unity-banner-active #pauseAdContainer,
+body.unity-banner-active #gameOverAdContainer {
+  display: none !important;
+}
+
 .adsterra-banner-wrapper {
   width: 300px;
   height: 250px;
@@ -1369,6 +1375,12 @@ button {
   animation: pulseGlow 1.5s infinite ease-in-out;
 }
 
+#gameOverScreen .watch-ad-btn {
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(37, 99, 235, 0.45);
+}
+
 @keyframes pulseGlow {
   0% {
     transform: scale(1);
@@ -1918,6 +1930,80 @@ button {
   transform: scale(0.96);
 }
 
+.shop-ad-gift-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  color: #ffffff;
+  text-align: left;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+}
+
+.shop-ad-gift-banner strong {
+  display: block;
+  font-size: 13px;
+  color: #facc15;
+}
+
+.shop-ad-gift-banner small {
+  display: block;
+  font-size: 11px;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.shop-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.shop-btn-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ad-action-btn {
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.ad-action-btn:active {
+  transform: scale(0.96);
+}
+
+.ad-only-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+}
+
 /* CHARACTER CARDS */
 
 .characters-grid {
@@ -2000,6 +2086,11 @@ button {
 .char-btn.unlock-btn {
   background: #111111;
   color: #ffd700;
+}
+
+.char-btn.ad-unlock-btn {
+  background: #2563eb;
+  color: #ffffff;
 }
 
 /* HIGHLIGHT BUTTONS */
@@ -2661,6 +2752,64 @@ select:focus-visible,
 .spin-btn-action:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.ad-spin-btn {
+  width: 100%;
+  max-width: 260px;
+  padding: 12px 18px;
+  background: #2563eb;
+  color: #ffffff;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+  transition: transform 0.15s, background-color 0.2s;
+}
+
+.ad-spin-btn:hover:not(:disabled) {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.ad-spin-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ad-reward-modal {
+  z-index: 700;
+}
+
+.ad-reward-box {
+  max-width: 360px;
+}
+
+.ad-reward-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  margin-bottom: 6px;
+}
+
+.ad-reward-desc {
+  font-size: 12px;
+  color: #334155;
+  font-weight: 600;
+  margin: 6px 0 12px;
+}
+
+.ad-reward-footer {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
 }
 
 .wheel-win-alert {

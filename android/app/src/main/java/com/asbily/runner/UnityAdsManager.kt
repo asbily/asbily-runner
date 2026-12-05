@@ -1,0 +1,454 @@
+package com.asbily.runner
+
+import android.app.Activity
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
+import android.widget.FrameLayout
+import com.unity3d.ads.IUnityAdsInitializationListener
+import com.unity3d.ads.IUnityAdsLoadListener
+import com.unity3d.ads.IUnityAdsShowListener
+import com.unity3d.ads.UnityAds
+import com.unity3d.ads.UnityAdsLoadOptions
+import com.unity3d.ads.UnityAdsShowOptions
+import com.unity3d.services.banners.BannerErrorInfo
+import com.unity3d.services.banners.BannerView
+import com.unity3d.services.banners.UnityBannerSize
+import org.json.JSONObject
+
+class UnityAdsManager(
+    private val activity: Activity,
+    private val webView: WebView,
+    private val bannerContainer: FrameLayout
+) {
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private var isInitializing = false
+    private var isInitialized = false
+    private var isDestroyed = false
+
+    private var currentScreen = "loading"
+
+    private var bannerView: BannerView? = null
+    private var isBannerLoaded = false
+    private var bannerRetryCount = 0
+
+    private var isRewardedReady = false
+    private var isRewardedLoading = false
+    private var rewardedRetryCount = 0
+
+    private var isInterstitialReady = false
+    private var isInterstitialLoading = false
+    private var interstitialRetryCount = 0
+
+    private var isFullScreenShowing = false
+    private var lastPassiveInterstitialMs = 0L
+    private var passiveGameOverCounter = 0
+
+    companion object {
+        private const val PASSIVE_INTERSTITIAL_COOLDOWN_MS = 90_000L
+        private const val MAX_RETRY = 3
+    }
+
+    fun initialize() {
+        if (isDestroyed || isInitialized || isInitializing) return
+        if (UnityAds.isInitialized) {
+            isInitialized = true
+            preloadAll()
+            return
+        }
+        isInitializing = true
+        UnityAds.initialize(
+            activity.applicationContext,
+            BuildConfig.UNITY_GAME_ID,
+            BuildConfig.UNITY_TEST_MODE,
+            object : IUnityAdsInitializationListener {
+                override fun onInitializationComplete() {
+                    mainHandler.post {
+                        if (isDestroyed) return@post
+                        isInitializing = false
+                        isInitialized = true
+                        preloadAll()
+                    }
+                }
+
+                override fun onInitializationFailed(
+                    error: UnityAds.UnityAdsInitializationError,
+                    message: String
+                ) {
+                    mainHandler.post {
+                        if (isDestroyed) return@post
+                        isInitializing = false
+                        isInitialized = false
+                        updateBannerVisibility()
+                    }
+                }
+            }
+        )
+    }
+
+    private fun preloadAll() {
+        loadBanner()
+        loadRewarded()
+        loadInterstitial()
+    }
+
+    fun onScreenChanged(screen: String) {
+        mainHandler.post {
+            if (isDestroyed) return@post
+            currentScreen = screen
+            updateBannerVisibility()
+            if (isInitialized && !isBannerLoaded && (screen == "home" || screen == "pause" || screen == "gameover")) {
+                loadBanner()
+            }
+        }
+    }
+
+    fun isBannerActive(): Boolean {
+        return isBannerLoaded && shouldShowBannerForScreen(currentScreen)
+    }
+
+    fun isFullScreenAdReady(): Boolean {
+        return isRewardedReady || isInterstitialReady
+    }
+
+    private fun shouldShowBannerForScreen(screen: String): Boolean {
+        return screen == "home" || screen == "pause" || screen == "gameover"
+    }
+
+    private fun updateBannerVisibility() {
+        val visible = isBannerLoaded && shouldShowBannerForScreen(currentScreen)
+        bannerContainer.visibility = if (visible) View.VISIBLE else View.GONE
+        notifyBannerStateToJs(visible)
+    }
+
+    private fun loadBanner() {
+        if (isDestroyed || !isInitialized || isBannerLoaded) return
+        bannerView?.destroy()
+        bannerContainer.removeAllViews()
+
+        val view = BannerView(activity, BuildConfig.UNITY_BANNER_ID, UnityBannerSize(320, 50))
+        view.listener = object : BannerView.IListener {
+            override fun onBannerLoaded(loadedView: BannerView) {
+                mainHandler.post {
+                    if (isDestroyed) return@post
+                    isBannerLoaded = true
+                    bannerRetryCount = 0
+                    val lp = FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        gravity = Gravity.CENTER
+                    }
+                    bannerContainer.removeAllViews()
+                    bannerContainer.addView(loadedView, lp)
+                    updateBannerVisibility()
+                }
+            }
+
+            override fun onBannerFailedToLoad(failedView: BannerView, errorInfo: BannerErrorInfo) {
+                mainHandler.post {
+                    if (isDestroyed) return@post
+                    isBannerLoaded = false
+                    updateBannerVisibility()
+                    if (bannerRetryCount < MAX_RETRY) {
+                        bannerRetryCount++
+                        val delayMs = bannerRetryCount * 8_000L
+                        mainHandler.postDelayed({ loadBanner() }, delayMs)
+                    }
+                }
+            }
+
+            override fun onBannerClick(clickedView: BannerView) {}
+
+            override fun onBannerShown(shownView: BannerView) {}
+
+            @Deprecated("Deprecated in Unity Ads SDK")
+            override fun onBannerLeftApplication(leftView: BannerView) {}
+        }
+        bannerView = view
+        view.load()
+    }
+
+    private fun loadRewarded() {
+        if (isDestroyed || !isInitialized || isRewardedReady || isRewardedLoading) return
+        isRewardedLoading = true
+        UnityAds.load(
+            BuildConfig.UNITY_REWARDED_ID,
+            UnityAdsLoadOptions(),
+            object : IUnityAdsLoadListener {
+                override fun onUnityAdsAdLoaded(placementId: String) {
+                    mainHandler.post {
+                        if (isDestroyed) return@post
+                        isRewardedLoading = false
+                        isRewardedReady = true
+                        rewardedRetryCount = 0
+                    }
+                }
+
+                override fun onUnityAdsFailedToLoad(
+                    placementId: String,
+                    error: UnityAds.UnityAdsLoadError,
+                    message: String
+                ) {
+                    mainHandler.post {
+                        if (isDestroyed) return@post
+                        isRewardedLoading = false
+                        isRewardedReady = false
+                        if (rewardedRetryCount < MAX_RETRY) {
+                            rewardedRetryCount++
+                            val delayMs = rewardedRetryCount * 6_000L
+                            mainHandler.postDelayed({ loadRewarded() }, delayMs)
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    private fun loadInterstitial() {
+        if (isDestroyed || !isInitialized || isInterstitialReady || isInterstitialLoading) return
+        isInterstitialLoading = true
+        UnityAds.load(
+            BuildConfig.UNITY_INTERSTITIAL_ID,
+            UnityAdsLoadOptions(),
+            object : IUnityAdsLoadListener {
+                override fun onUnityAdsAdLoaded(placementId: String) {
+                    mainHandler.post {
+                        if (isDestroyed) return@post
+                        isInterstitialLoading = false
+                        isInterstitialReady = true
+                        interstitialRetryCount = 0
+                    }
+                }
+
+                override fun onUnityAdsFailedToLoad(
+                    placementId: String,
+                    error: UnityAds.UnityAdsLoadError,
+                    message: String
+                ) {
+                    mainHandler.post {
+                        if (isDestroyed) return@post
+                        isInterstitialLoading = false
+                        isInterstitialReady = false
+                        if (interstitialRetryCount < MAX_RETRY) {
+                            interstitialRetryCount++
+                            val delayMs = interstitialRetryCount * 8_000L
+                            mainHandler.postDelayed({ loadInterstitial() }, delayMs)
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    fun showFullScreenGiftAd() {
+        mainHandler.post {
+            if (isDestroyed) return@post
+            if (isFullScreenShowing) return@post
+
+            if (!isInitialized) {
+                initialize()
+                notifyFullScreenResult(granted = false, message = "", useFallback = true)
+                return@post
+            }
+
+            if (isRewardedReady) {
+                isRewardedReady = false
+                isFullScreenShowing = true
+                UnityAds.show(
+                    activity,
+                    BuildConfig.UNITY_REWARDED_ID,
+                    UnityAdsShowOptions(),
+                    object : IUnityAdsShowListener {
+                        override fun onUnityAdsShowStart(placementId: String) {}
+                        override fun onUnityAdsShowClick(placementId: String) {}
+
+                        override fun onUnityAdsShowComplete(
+                            placementId: String,
+                            state: UnityAds.UnityAdsShowCompletionState
+                        ) {
+                            mainHandler.post {
+                                isFullScreenShowing = false
+                                lastPassiveInterstitialMs = System.currentTimeMillis()
+                                loadRewarded()
+                                if (state == UnityAds.UnityAdsShowCompletionState.COMPLETED) {
+                                    notifyFullScreenResult(
+                                        granted = true,
+                                        message = "Reward unlocked!",
+                                        useFallback = false
+                                    )
+                                } else {
+                                    notifyFullScreenResult(
+                                        granted = false,
+                                        message = "Please watch the full ad to claim your coins or gift.",
+                                        useFallback = false
+                                    )
+                                }
+                            }
+                        }
+
+                        override fun onUnityAdsShowFailure(
+                            placementId: String,
+                            error: UnityAds.UnityAdsShowError,
+                            message: String
+                        ) {
+                            mainHandler.post {
+                                isFullScreenShowing = false
+                                loadRewarded()
+                                if (isInterstitialReady) {
+                                    showInterstitialForGift()
+                                } else {
+                                    notifyFullScreenResult(granted = false, message = "", useFallback = true)
+                                }
+                            }
+                        }
+                    }
+                )
+                return@post
+            }
+
+            if (isInterstitialReady) {
+                showInterstitialForGift()
+                return@post
+            }
+
+            loadRewarded()
+            loadInterstitial()
+            notifyFullScreenResult(granted = false, message = "", useFallback = true)
+        }
+    }
+
+    private fun showInterstitialForGift() {
+        if (isDestroyed || isFullScreenShowing || !isInterstitialReady) {
+            notifyFullScreenResult(granted = false, message = "", useFallback = true)
+            return
+        }
+        isInterstitialReady = false
+        isFullScreenShowing = true
+        UnityAds.show(
+            activity,
+            BuildConfig.UNITY_INTERSTITIAL_ID,
+            UnityAdsShowOptions(),
+            object : IUnityAdsShowListener {
+                override fun onUnityAdsShowStart(placementId: String) {}
+                override fun onUnityAdsShowClick(placementId: String) {}
+
+                override fun onUnityAdsShowComplete(
+                    placementId: String,
+                    state: UnityAds.UnityAdsShowCompletionState
+                ) {
+                    mainHandler.post {
+                        isFullScreenShowing = false
+                        lastPassiveInterstitialMs = System.currentTimeMillis()
+                        loadInterstitial()
+                        loadRewarded()
+                        notifyFullScreenResult(
+                            granted = true,
+                            message = "Reward unlocked!",
+                            useFallback = false
+                        )
+                    }
+                }
+
+                override fun onUnityAdsShowFailure(
+                    placementId: String,
+                    error: UnityAds.UnityAdsShowError,
+                    message: String
+                ) {
+                    mainHandler.post {
+                        isFullScreenShowing = false
+                        loadInterstitial()
+                        notifyFullScreenResult(granted = false, message = "", useFallback = true)
+                    }
+                }
+            }
+        )
+    }
+
+    fun onGameOver(level: Int) {
+        mainHandler.post {
+            if (isDestroyed || currentScreen != "gameover") return@post
+            passiveGameOverCounter++
+            if (passiveGameOverCounter < 2) return@post
+            showPassiveInterstitialIfEligible()
+        }
+    }
+
+    fun onLevelComplete(level: Int, completedLevels: Int) {
+        mainHandler.post {
+            if (isDestroyed || currentScreen != "gameover") return@post
+            passiveGameOverCounter++
+            if (completedLevels <= 0) return@post
+            showPassiveInterstitialIfEligible()
+        }
+    }
+
+    private fun showPassiveInterstitialIfEligible() {
+        if (isDestroyed || !isInitialized || isFullScreenShowing || !isInterstitialReady) return
+        val now = System.currentTimeMillis()
+        if (now - lastPassiveInterstitialMs < PASSIVE_INTERSTITIAL_COOLDOWN_MS) return
+
+        isInterstitialReady = false
+        isFullScreenShowing = true
+        UnityAds.show(
+            activity,
+            BuildConfig.UNITY_INTERSTITIAL_ID,
+            UnityAdsShowOptions(),
+            object : IUnityAdsShowListener {
+                override fun onUnityAdsShowStart(placementId: String) {}
+                override fun onUnityAdsShowClick(placementId: String) {}
+
+                override fun onUnityAdsShowComplete(
+                    placementId: String,
+                    state: UnityAds.UnityAdsShowCompletionState
+                ) {
+                    mainHandler.post {
+                        isFullScreenShowing = false
+                        lastPassiveInterstitialMs = System.currentTimeMillis()
+                        loadInterstitial()
+                    }
+                }
+
+                override fun onUnityAdsShowFailure(
+                    placementId: String,
+                    error: UnityAds.UnityAdsShowError,
+                    message: String
+                ) {
+                    mainHandler.post {
+                        isFullScreenShowing = false
+                        loadInterstitial()
+                    }
+                }
+            }
+        )
+    }
+
+    private fun notifyBannerStateToJs(active: Boolean) {
+        val js = "if (typeof window.__onUnityBannerStateChanged === 'function') { window.__onUnityBannerStateChanged($active); }"
+        webView.evaluateJavascript(js, null)
+    }
+
+    private fun notifyFullScreenResult(granted: Boolean, message: String, useFallback: Boolean) {
+        val safeMsg = JSONObject.quote(message)
+        val js = "if (typeof window.__onUnityFullScreenAdResult === 'function') { window.__onUnityFullScreenAdResult($granted, $safeMsg, $useFallback); }"
+        webView.evaluateJavascript(js, null)
+    }
+
+    fun onResume() {
+        if (isInitialized && !isBannerLoaded && shouldShowBannerForScreen(currentScreen)) {
+            loadBanner()
+        }
+    }
+
+    fun onDestroy() {
+        isDestroyed = true
+        mainHandler.removeCallbacksAndMessages(null)
+        bannerView?.destroy()
+        bannerView = null
+        bannerContainer.removeAllViews()
+    }
+}

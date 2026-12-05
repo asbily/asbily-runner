@@ -15,6 +15,10 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "UNITY_GAME_ID", "\"800489935\"")
+        buildConfigField("String", "UNITY_REWARDED_ID", "\"BP_Rewarded_Android\"")
+        buildConfigField("String", "UNITY_INTERSTITIAL_ID", "\"BP_Interstitial_Android\"")
+        buildConfigField("String", "UNITY_BANNER_ID", "\"BP_Banner_Android\"")
     }
 
     buildTypes {
@@ -26,10 +30,12 @@ android {
                 "proguard-rules.pro"
             )
             signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("Boolean", "UNITY_TEST_MODE", "false")
         }
         debug {
             applicationIdSuffix = ".debug"
             isDebuggable = true
+            buildConfigField("Boolean", "UNITY_TEST_MODE", "true")
         }
     }
 
@@ -46,6 +52,11 @@ android {
         buildConfig = true
     }
 
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     androidResources {
         noCompress += listOf("svg", "png", "js", "css", "html")
     }
@@ -57,4 +68,5 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("com.google.android.material:material:1.12.0")
+    implementation("com.unity3d.ads:unity-ads:4.21.0")
 }

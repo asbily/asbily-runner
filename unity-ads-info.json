@@ -1,0 +1,22 @@
+{
+  "appName": "Asbily Runner",
+  "androidDisplayName": "Runner",
+  "packageName": "com.asbily.runner",
+  "unityAds": {
+    "status": "active_android_banner_and_fullscreen_rewards",
+    "sdkVersion": "4.21.0",
+    "gameId": "800489935",
+    "organizationCoreId": "18968557659208",
+    "statsApiKey": "Not set",
+    "placements": {
+      "rewarded": "BP_Rewarded_Android",
+      "interstitial": "BP_Interstitial_Android",
+      "banner": "BP_Banner_Android"
+    }
+  },
+  "adsterra": {
+    "bannerKey": "bd98fe4815a113f913e44b6bc31b5613",
+    "scriptUrl": "https://www.highrevenueformat.com/bd98fe4815a113f913e44b6bc31b5613/invoke.js",
+    "size": "300x250"
+  }
+}

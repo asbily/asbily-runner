@@ -6,15 +6,21 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -26,11 +32,45 @@ import androidx.webkit.WebViewAssetLoader
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var bannerContainer: FrameLayout
+    private lateinit var unityAdsManager: UnityAdsManager
     private var lastBackPressMs: Long = 0L
 
     companion object {
         private const val APP_HOST = "appassets.androidplatform.net"
         private const val ENTRY_URL = "https://$APP_HOST/assets/index.html"
+    }
+
+    inner class AndroidAdsBridge {
+        @JavascriptInterface
+        fun onScreenChanged(screen: String?) {
+            unityAdsManager.onScreenChanged(screen ?: "home")
+        }
+
+        @JavascriptInterface
+        fun onGameOver(level: Int) {
+            unityAdsManager.onGameOver(level)
+        }
+
+        @JavascriptInterface
+        fun onLevelComplete(level: Int, completedLevels: Int) {
+            unityAdsManager.onLevelComplete(level, completedLevels)
+        }
+
+        @JavascriptInterface
+        fun showFullScreenGiftAd() {
+            unityAdsManager.showFullScreenGiftAd()
+        }
+
+        @JavascriptInterface
+        fun isUnityBannerActive(): Boolean {
+            return unityAdsManager.isBannerActive()
+        }
+
+        @JavascriptInterface
+        fun isFullScreenAdReady(): Boolean {
+            return unityAdsManager.isFullScreenAdReady()
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -40,18 +80,53 @@ class MainActivity : AppCompatActivity() {
         enableImmersiveFullscreen()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        val rootLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#111111"))
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+
         webView = WebView(this).apply {
             setBackgroundColor(Color.parseColor("#111111"))
             isFocusable = true
             isFocusableInTouchMode = true
             overScrollMode = View.OVER_SCROLL_NEVER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
         }
-        setContentView(webView)
+
+        bannerContainer = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor("#111111"))
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+        }
+
+        rootLayout.addView(webView)
+        rootLayout.addView(bannerContainer)
+        setContentView(rootLayout)
+
+        unityAdsManager = UnityAdsManager(this, webView, bannerContainer)
 
         val assetLoader = WebViewAssetLoader.Builder()
             .setDomain(APP_HOST)
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
+
+        CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            setAcceptThirdPartyCookies(webView, true)
+        }
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -65,11 +140,29 @@ class MainActivity : AppCompatActivity() {
             setSupportZoom(false)
             builtInZoomControls = false
             displayZoomControls = false
+            setSupportMultipleWindows(true)
             cacheMode = WebSettings.LOAD_DEFAULT
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
 
-        webView.webChromeClient = WebChromeClient()
+        webView.addJavascriptInterface(AndroidAdsBridge(), "AndroidAds")
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onCreateWindow(
+                view: WebView?,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: android.os.Message?
+            ): Boolean {
+                val href = view?.hitTestResult?.extra
+                if (isUserGesture && !href.isNullOrBlank()) {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(href)))
+                    } catch (_: Exception) {}
+                }
+                return false
+            }
+        }
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
@@ -84,7 +177,14 @@ class MainActivity : AppCompatActivity() {
                 request: WebResourceRequest
             ): Boolean {
                 val uri = request.url
+                val scheme = uri.scheme?.lowercase() ?: ""
+                if (scheme == "about" || scheme == "data" || scheme == "blob") {
+                    return false
+                }
                 if (uri.host == APP_HOST) {
+                    return false
+                }
+                if (!request.isForMainFrame && !request.hasGesture()) {
                     return false
                 }
                 return try {
@@ -115,6 +215,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+
+        unityAdsManager.initialize()
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState)
@@ -164,6 +266,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         webView.onResume()
         webView.resumeTimers()
+        unityAdsManager.onResume()
     }
 
     override fun onPause() {
@@ -173,6 +276,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        unityAdsManager.onDestroy()
         webView.stopLoading()
         webView.destroy()
         super.onDestroy()

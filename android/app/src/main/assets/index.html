@@ -237,6 +237,22 @@
 
       </div>
 
+      <!-- HOME SCREEN BOTTOM ADSTERRA BANNER -->
+      <div class="screen-banner-ad" id="menuAdContainer">
+        <div class="adsterra-banner-wrapper">
+          <iframe
+            class="ad-frame"
+            width="300"
+            height="250"
+            frameborder="0"
+            scrolling="no"
+            title="Advertisement"
+            style="border:0;width:300px;height:250px;display:block;margin:0 auto;overflow:hidden;"
+            srcdoc="<!DOCTYPE html><html><body style='margin:0;padding:0;overflow:hidden;background:transparent;'><script>window.onerror=function(){return true;};var atOptions={key:'bd98fe4815a113f913e44b6bc31b5613',format:'iframe',height:250,width:300,params:{}};</script><script src='https://www.highrevenueformat.com/bd98fe4815a113f913e44b6bc31b5613/invoke.js'></script></body></html>">
+          </iframe>
+        </div>
+      </div>
+
     </div>
   </section>
 
@@ -258,6 +274,22 @@
 
     </div>
 
+  </div>
+
+  <!-- ADSTERRA SPONSORED REWARD MODAL -->
+  <div id="adRewardModal" class="modal ad-reward-modal hidden">
+    <div class="modal-box ad-reward-box">
+      <button id="adRewardClose" class="modal-close" type="button" aria-label="Close Ad">×</button>
+      <div class="ad-reward-tag">SPONSORED AD REWARD</div>
+      <h2 id="adRewardTitle">Watch Ad for Gift</h2>
+      <p id="adRewardDesc" class="ad-reward-desc">View this sponsored Adsterra ad to claim your reward.</p>
+      <div id="adRewardSlot" class="adsterra-banner-wrapper"></div>
+      <div class="ad-reward-footer">
+        <button id="adRewardClaimBtn" class="spin-btn-action" type="button" disabled>
+          WAIT 5s...
+        </button>
+      </div>
+    </div>
   </div>
 
 
@@ -587,6 +619,15 @@
           type="button"
         >
           <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> REVIVE (50 CR)
+        </button>
+
+        <!-- WATCH AD & CONTINUE (ADSTERRA REWARDED) -->
+        <button
+          class="btn watch-ad-btn hidden"
+          id="watchAdReviveBtn"
+          type="button"
+        >
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> Watch Ad &amp; Continue (+15 CR Gift)
         </button>
 
         <!-- PLAY AGAIN -->

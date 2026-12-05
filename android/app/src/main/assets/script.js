@@ -150,6 +150,17 @@ function saveUpgrades() {
   localStorage.setItem("asbilyUpgrades", JSON.stringify(upgrades));
 }
 
+let adProgress = safeJsonParse(localStorage.getItem("asbilyAdProgress"), {});
+let lastDailyAdDate = localStorage.getItem("asbilyLastDailyAdDate") || "";
+
+function saveAdProgress() {
+  localStorage.setItem("asbilyAdProgress", JSON.stringify(adProgress));
+}
+
+function getAdProgress(key) {
+  return Number(adProgress[key] || 0);
+}
+
 // Characters
 // XP & Player Profile State
 let playerLevel = Number(localStorage.getItem("asbilyPlayerLevel") || 1);
@@ -211,14 +222,14 @@ function updateProfileUI() {
 
 const CHARACTERS = {
   classic: { id: "classic", name: "Vanguard MK-I", icon: "runner", perk: "Balanced tactical exo-suit runner", cost: 0 },
-  ninja: { id: "ninja", name: "Shadow Ronin", icon: "ninja", perk: "Inherent Triple Jump & Stealth Mobility", cost: 350 },
-  cyber: { id: "cyber", name: "Cyber Unit X", icon: "cyber", perk: "Built-in Auto Magnetic Credit Pull", cost: 300 },
-  astronaut: { id: "astronaut", name: "Orbital EVA", icon: "astro", perk: "Low-Gravity Gliding Jump & Slow Fall", cost: 450 },
-  speedy: { id: "speedy", name: "Volt Striker", icon: "bolt", perk: "Instant Turbo Rocket Start & Plasma Trail", cost: 500 },
-  golden: { id: "golden", name: "Aegis Sovereign", icon: "crown", perk: "+1 Extra Credit on Every Pickup", cost: 600 },
-  titan: { id: "titan", name: "Iron Juggernaut", icon: "shield", perk: "Reactive armor absorbs 1 crash every 25s", cost: 750 },
-  phoenix: { id: "phoenix", name: "Solar Valkyrie", icon: "phoenix", perk: "Starts every run with 1 Free Auto-Revive", cost: 900 },
-  dino: { id: "dino", name: "Apex Cyber-Rex", icon: "dino", perk: "Shockwave impact & double Credit Frenzy", cost: 1100 },
+  ninja: { id: "ninja", name: "Shadow Ronin", icon: "ninja", perk: "Inherent Triple Jump & Stealth Mobility", cost: 350, adCost: 2 },
+  cyber: { id: "cyber", name: "Cyber Unit X", icon: "cyber", perk: "Built-in Auto Magnetic Credit Pull", cost: 300, adCost: 2 },
+  astronaut: { id: "astronaut", name: "Orbital EVA", icon: "astro", perk: "Low-Gravity Gliding Jump & Slow Fall", cost: 450, adCost: 2 },
+  speedy: { id: "speedy", name: "Volt Striker", icon: "bolt", perk: "Instant Turbo Rocket Start & Plasma Trail", cost: 500, adCost: 2 },
+  golden: { id: "golden", name: "Aegis Sovereign", icon: "crown", perk: "+1 Extra Credit on Every Pickup", cost: 600, adCost: 2 },
+  titan: { id: "titan", name: "Iron Juggernaut", icon: "shield", perk: "Reactive armor absorbs 1 crash every 25s", cost: 750, adCost: 2 },
+  phoenix: { id: "phoenix", name: "Solar Valkyrie", icon: "phoenix", perk: "Starts every run with 1 Free Auto-Revive", cost: 0, adOnly: true, adCost: 3 },
+  dino: { id: "dino", name: "Apex Cyber-Rex", icon: "dino", perk: "Shockwave impact & double Credit Frenzy", cost: 0, adOnly: true, adCost: 3 },
 };
 
 let unlockedChars = safeJsonParse(localStorage.getItem("asbilyUnlockedChars"), ["classic"]);
@@ -232,13 +243,13 @@ function saveCharacters() {
 // COMPANION DRONES & TACTICAL UNITS
 const PETS = {
   none: { id: "none", name: "No Unit", icon: "none", perk: "Run solo without tactical drone support", cost: 0 },
-  drone: { id: "drone", name: "Interceptor Drone", icon: "drone", perk: "Hovers overhead & tractor-beams distant credits", cost: 250 },
-  dragon: { id: "dragon", name: "Pyro-Wyvern Unit", icon: "dragon", perk: "Fires plasma blasts to vaporize obstacles", cost: 350 },
-  kitty: { id: "kitty", name: "Panther Recon", icon: "kitty", perk: "Generates bonus credits & +20% shield duration", cost: 300 },
-  puppy: { id: "puppy", name: "K-9 Cyber Hound", icon: "puppy", perk: "+50% spawn rate of Supply Crates & Power-Cores", cost: 300 },
-  fox: { id: "fox", name: "Kitsune Telemetry", icon: "fox", perk: "Double XP Aura & Credit Magnetism", cost: 400 },
-  penguin: { id: "penguin", name: "Cryo Sentinel", icon: "penguin", perk: "Extended Slide Duration & Cryo Shield", cost: 350 },
-  phoenix: { id: "phoenix", name: "Solar Guardian", icon: "phoenix", perk: "Grants 1 Extra Auto-Revive with Plasma Wings", cost: 500 }
+  drone: { id: "drone", name: "Interceptor Drone", icon: "drone", perk: "Hovers overhead & tractor-beams distant credits", cost: 250, adCost: 2 },
+  dragon: { id: "dragon", name: "Pyro-Wyvern Unit", icon: "dragon", perk: "Fires plasma blasts to vaporize obstacles", cost: 0, adOnly: true, adCost: 2 },
+  kitty: { id: "kitty", name: "Panther Recon", icon: "kitty", perk: "Generates bonus credits & +20% shield duration", cost: 300, adCost: 2 },
+  puppy: { id: "puppy", name: "K-9 Cyber Hound", icon: "puppy", perk: "+50% spawn rate of Supply Crates & Power-Cores", cost: 300, adCost: 2 },
+  fox: { id: "fox", name: "Kitsune Telemetry", icon: "fox", perk: "Double XP Aura & Credit Magnetism", cost: 400, adCost: 2 },
+  penguin: { id: "penguin", name: "Cryo Sentinel", icon: "penguin", perk: "Extended Slide Duration & Cryo Shield", cost: 350, adCost: 2 },
+  phoenix: { id: "phoenix", name: "Solar Guardian", icon: "phoenix", perk: "Grants 1 Extra Auto-Revive with Plasma Wings", cost: 0, adOnly: true, adCost: 2 }
 };
 
 let unlockedPets = safeJsonParse(localStorage.getItem("asbilyUnlockedPets"), ["none"]);
@@ -532,6 +543,7 @@ function defeatBoss() {
   createParticles(bossX + 40, bossY + 40, 45, "#ffd700");
   addFloatingText("BOSS NEUTRALIZED +500 CR +350 XP", player.x, player.y - 45, "#ffd700");
   showAlert("TARGET NEUTRALIZED", "Boss defeated! Recovered +500 Credits, +1 Hoverboard, and +350 XP.");
+  levelsCompletedThisRun++;
 }
 
 function updateBoss(ts = 1.0, pRect = null) {
@@ -1360,6 +1372,214 @@ resizeCanvas();
 /* =========================================================
    SCREENS & MENU
 ========================================================= */
+/* =========================================================
+   UNITY ADS (ANDROID FULL-SCREEN + BOTTOM BANNER) & ADSTERRA CONTROLLER
+========================================================= */
+let levelsCompletedThisRun = 0;
+let gameOverInterstitialTimer = null;
+
+const UnityBridge = {
+  hasNativeBridge() {
+    return typeof window.AndroidAds !== "undefined" && window.AndroidAds !== null;
+  },
+  notifyScreen(screen) {
+    try {
+      if (this.hasNativeBridge() && typeof window.AndroidAds.onScreenChanged === "function") {
+        window.AndroidAds.onScreenChanged(String(screen));
+      }
+      if (this.hasNativeBridge() && typeof window.AndroidAds.isUnityBannerActive === "function") {
+        document.body.classList.toggle("unity-banner-active", Boolean(window.AndroidAds.isUnityBannerActive()));
+      }
+    } catch (_) {}
+  },
+  onRunFinished(currentLevel, completedCount) {
+    try {
+      if (!this.hasNativeBridge()) return;
+      if (completedCount > 0 && typeof window.AndroidAds.onLevelComplete === "function") {
+        window.AndroidAds.onLevelComplete(Number(currentLevel) || 1, Number(completedCount) || 0);
+      } else if (typeof window.AndroidAds.onGameOver === "function") {
+        window.AndroidAds.onGameOver(Number(currentLevel) || 1);
+      }
+    } catch (_) {}
+  }
+};
+
+window.__onUnityBannerStateChanged = function (active) {
+  document.body.classList.toggle("unity-banner-active", Boolean(active));
+};
+
+const ADSTERRA_CONFIG = {
+  bannerKey: "bd98fe4815a113f913e44b6bc31b5613",
+  invokeUrl: "https://www.highrevenueformat.com/bd98fe4815a113f913e44b6bc31b5613/invoke.js",
+  rewardWaitSeconds: 5
+};
+
+const AdsterraRewards = {
+  activeSession: null,
+  pendingNativeSession: null,
+  countdownTimer: null,
+  initialized: false,
+
+  buildBannerHtml() {
+    const k = ADSTERRA_CONFIG.bannerKey;
+    const url = ADSTERRA_CONFIG.invokeUrl;
+    return `<!DOCTYPE html><html><body style='margin:0;padding:0;overflow:hidden;background:transparent;'><script>window.onerror=function(){return true;};var atOptions={key:'${k}',format:'iframe',height:250,width:300,params:{}};<\/script><script src='${url}'><\/script></body></html>`;
+  },
+
+  init() {
+    if (this.initialized) return;
+    this.initialized = true;
+    $("adRewardClose")?.addEventListener("click", () => {
+      soundClick();
+      this.close(false);
+    });
+    $("adRewardClaimBtn")?.addEventListener("click", () => {
+      if (!this.activeSession || $("adRewardClaimBtn")?.disabled) return;
+      soundPowerup();
+      this.close(true);
+    });
+  },
+
+  open(session) {
+    this.init();
+    if (!session) return;
+    if (gameRunning && !paused) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      showAlert("Connection Required", "Connect to the internet to load the ad and claim your gift.");
+      return;
+    }
+
+    if (UnityBridge.hasNativeBridge() && typeof window.AndroidAds.showFullScreenGiftAd === "function") {
+      if (this.pendingNativeSession) return;
+      clearTimeout(gameOverInterstitialTimer);
+      this.pendingNativeSession = session;
+      if (audioCtx && audioCtx.state === "running") {
+        audioCtx.suspend().catch(() => {});
+      }
+      try {
+        window.AndroidAds.showFullScreenGiftAd();
+        return;
+      } catch (_) {
+        this.pendingNativeSession = null;
+      }
+    }
+
+    this.openAdsterraModal(session);
+  },
+
+  openAdsterraModal({ title, desc, claimLabel = "CLAIM GIFT", rewardFn }) {
+    const modalEl = $("adRewardModal");
+    const slotEl = $("adRewardSlot");
+    const titleEl = $("adRewardTitle");
+    const descEl = $("adRewardDesc");
+    const claimBtn = $("adRewardClaimBtn");
+
+    if (!modalEl || !slotEl || !claimBtn) {
+      if (typeof rewardFn === "function") rewardFn();
+      return;
+    }
+
+    clearInterval(this.countdownTimer);
+    this.activeSession = { claimLabel, rewardFn };
+
+    if (titleEl) titleEl.textContent = title || "Watch Ad for Gift";
+    if (descEl) descEl.textContent = desc || "View this sponsored ad to unlock your gift.";
+
+    slotEl.innerHTML = "";
+    const frameEl = document.createElement("iframe");
+    frameEl.className = "ad-frame";
+    frameEl.width = "300";
+    frameEl.height = "250";
+    frameEl.frameBorder = "0";
+    frameEl.scrolling = "no";
+    frameEl.title = "Sponsored Adsterra Advertisement";
+    frameEl.style.cssText = "border:0;width:300px;height:250px;display:block;margin:0 auto;overflow:hidden;";
+    frameEl.srcdoc = this.buildBannerHtml();
+    slotEl.appendChild(frameEl);
+
+    if (audioCtx && audioCtx.state === "running") {
+      audioCtx.suspend().catch(() => {});
+    }
+
+    modalEl.classList.remove("hidden");
+
+    let remaining = ADSTERRA_CONFIG.rewardWaitSeconds;
+    claimBtn.disabled = true;
+    claimBtn.textContent = `WAIT ${remaining}s...`;
+
+    this.countdownTimer = setInterval(() => {
+      remaining -= 1;
+      if (remaining > 0) {
+        claimBtn.textContent = `WAIT ${remaining}s...`;
+      } else {
+        clearInterval(this.countdownTimer);
+        this.countdownTimer = null;
+        claimBtn.disabled = false;
+        claimBtn.textContent = claimLabel;
+      }
+    }, 1000);
+  },
+
+  close(grantReward = false) {
+    clearInterval(this.countdownTimer);
+    this.countdownTimer = null;
+    this.pendingNativeSession = null;
+    const session = this.activeSession;
+    this.activeSession = null;
+
+    $("adRewardModal")?.classList.add("hidden");
+    const slotEl = $("adRewardSlot");
+    if (slotEl) slotEl.innerHTML = "";
+
+    if (audioCtx && audioCtx.state === "suspended" && (!gameRunning || !paused)) {
+      audioCtx.resume().catch(() => {});
+    }
+
+    if (grantReward && session && typeof session.rewardFn === "function") {
+      session.rewardFn();
+    }
+  }
+};
+
+window.__onUnityFullScreenAdResult = function (granted, message, useFallback) {
+  const session = AdsterraRewards.pendingNativeSession;
+  AdsterraRewards.pendingNativeSession = null;
+
+  if (audioCtx && audioCtx.state === "suspended" && (!gameRunning || !paused)) {
+    audioCtx.resume().catch(() => {});
+  }
+
+  if (!session) return;
+
+  if (granted === true) {
+    soundPowerup();
+    if (typeof session.rewardFn === "function") {
+      session.rewardFn();
+    }
+    return;
+  }
+
+  if (useFallback === true) {
+    AdsterraRewards.openAdsterraModal(session);
+    return;
+  }
+
+  if (message) {
+    showAlert("Unity Ads", String(message));
+  }
+};
+
+function updateWatchAdButton() {
+  const watchBtn = $("watchAdReviveBtn");
+  if (!watchBtn) return;
+  if (!hasRevivedThisRun && gameOverState) {
+    watchBtn.classList.remove("hidden");
+    watchBtn.style.opacity = "1";
+  } else {
+    watchBtn.classList.add("hidden");
+  }
+}
+
 function hideAllScreens() {
   $("quickMenu")?.classList.add("hidden");
   $("loadingScreen")?.classList.add("hidden");
@@ -1370,10 +1590,12 @@ function hideAllScreens() {
 }
 
 function showMenu() {
+  clearTimeout(gameOverInterstitialTimer);
   hideAllScreens();
   stopBGM();
   $("menuScreen")?.classList.remove("hidden");
   updateMenuStats();
+  UnityBridge.notifyScreen("home");
 }
 
 function updateMenuStats() {
@@ -1400,6 +1622,7 @@ function updateDailyBadge() {
 }
 
 function startLoading() {
+  UnityBridge.notifyScreen("loading");
   const taglines = [
     "Run Your Way. Rule the Run.",
     "Run. Rise. Conquer.",
@@ -1527,6 +1750,7 @@ function resetGame(startStage = (typeof selectedStartBiome !== "undefined" ? sel
   runPowerupsCollected = 0;
   cleanDodgeStreak = 0;
   hasRevivedThisRun = false;
+  levelsCompletedThisRun = 0;
   runMissionCompleted = false;
   lastCompletedMissionDesc = "";
   lastObstacleType = "none";
@@ -1596,6 +1820,8 @@ function resetGame(startStage = (typeof selectedStartBiome !== "undefined" ? sel
 let lastFrameTime = performance.now();
 
 function startGame() {
+  clearTimeout(gameOverInterstitialTimer);
+  AdsterraRewards.close(false);
   initAudio();
   resetGame();
 
@@ -1609,6 +1835,8 @@ function startGame() {
   $("controls")?.classList.remove("hidden");
   $("powerups")?.classList.remove("hidden");
   $("missionBox")?.classList.remove("hidden");
+
+  UnityBridge.notifyScreen("gameplay");
 
   updateUI(true);
   cancelAnimationFrame(animationId);
@@ -1625,6 +1853,7 @@ function pauseGame() {
     pauseScreen.classList.remove("hidden");
     pauseScreen.scrollTop = 0;
   }
+  UnityBridge.notifyScreen("pause");
 }
 
 function resumeGame() {
@@ -1632,6 +1861,7 @@ function resumeGame() {
   paused = false;
   lastFrameTime = performance.now();
   $("pauseScreen")?.classList.add("hidden");
+  UnityBridge.notifyScreen("gameplay");
 }
 
 function togglePause() {
@@ -1738,15 +1968,21 @@ function endGame() {
     gameOverScreen.classList.remove("hidden");
     gameOverScreen.scrollTop = 0;
   }
+
+  updateWatchAdButton();
+  UnityBridge.notifyScreen("gameover");
+
+  clearTimeout(gameOverInterstitialTimer);
+  const completedInRun = levelsCompletedThisRun;
+  const reachedLevel = level;
+  gameOverInterstitialTimer = setTimeout(() => {
+    if (gameOverState && !AdsterraRewards.pendingNativeSession) {
+      UnityBridge.onRunFinished(reachedLevel, completedInRun);
+    }
+  }, 650);
 }
 
-function revivePlayer() {
-  if (hasRevivedThisRun || totalCoins < 50) return;
-
-  totalCoins -= 50;
-  localStorage.setItem("asbilyTotalCoins", totalCoins);
-  updateMenuStats();
-
+function applyReviveState(labelText) {
   hasRevivedThisRun = true;
   lives = Math.max(2, Math.floor(maxLives / 2));
   shieldTimer = 360;
@@ -1761,29 +1997,52 @@ function revivePlayer() {
 
   obstacles = obstacles.filter(obs => obs.x > player.x + 380);
 
+  clearTimeout(gameOverInterstitialTimer);
   hideAllScreens();
   $("hud")?.classList.remove("hidden");
   $("controls")?.classList.remove("hidden");
   $("powerups")?.classList.remove("hidden");
   $("missionBox")?.classList.remove("hidden");
 
-  addFloatingText("REVIVED!", player.x, player.y - 25, "#0f8a3c");
+  addFloatingText(labelText, player.x, player.y - 25, "#0f8a3c");
   soundPowerup();
   vibrate(60);
 
   gameRunning = true;
   paused = false;
   gameOverState = false;
+  UnityBridge.notifyScreen("gameplay");
   cancelAnimationFrame(animationId);
   lastFrameTime = performance.now();
   gameLoop();
   startBGM();
 }
 
+function revivePlayer() {
+  if (hasRevivedThisRun || totalCoins < 50) return;
+
+  totalCoins -= 50;
+  localStorage.setItem("asbilyTotalCoins", totalCoins);
+  updateMenuStats();
+
+  applyReviveState("REVIVED!");
+}
+
+function revivePlayerWithReward() {
+  if (hasRevivedThisRun) return;
+  totalCoins += 15;
+  localStorage.setItem("asbilyTotalCoins", totalCoins);
+  updateMenuStats();
+  applyReviveState("EXTRA LIFE +15 CR!");
+}
+
 /* =========================================================
    LEVEL ADVANCE BANNER
 ========================================================= */
 function triggerLevelBanner(newLevel) {
+  if (newLevel > 1) {
+    levelsCompletedThisRun++;
+  }
   const biome = getBiome(newLevel);
   currentBiome = biome;
 
@@ -4919,28 +5178,28 @@ function getDiscountMultiplier() {
 
 const UPGRADES_CONFIG = [
   // SURVIVAL
-  { id: "maxLives", name: "Vital Capacity Core", icon: "heart", cat: "survival", max: 5, costs: [0, 300, 600, 1100, 1800], desc: "Start every run with up to 7 vitals for maximum endurance." },
-  { id: "shield", name: "Reactive Shield Armor", icon: "shield", cat: "survival", max: 5, costs: [0, 120, 250, 500, 900], desc: "Extended duration; absorbs 2 full impacts before breaking at Lv 4+." },
-  { id: "autoRevive", name: "Phoenix Auto-Revive", icon: "phoenix", cat: "survival", boolean: true, cost: 480, desc: "Automatically resurrects with 2 vitals once per run." },
-  { id: "slowReflex", name: "Chrono Reflex Matrix", icon: "clock", cat: "survival", max: 4, costs: [0, 150, 320, 650], desc: "Extends Time Warp duration and expands tactical reaction window." },
-  { id: "nearMissCharge", name: "Near-Miss Reflector", icon: "shield", cat: "survival", max: 3, costs: [0, 180, 420], desc: "Grazing obstacles awards +50 score and recharges your shield." },
+  { id: "maxLives", name: "Vital Capacity Core", icon: "heart", cat: "survival", max: 5, costs: [0, 300, 600, 1100, 1800], adCost: 2, desc: "Start every run with up to 7 vitals for maximum endurance." },
+  { id: "shield", name: "Reactive Shield Armor", icon: "shield", cat: "survival", max: 5, costs: [0, 120, 250, 500, 900], adCost: 2, desc: "Extended duration; absorbs 2 full impacts before breaking at Lv 4+." },
+  { id: "autoRevive", name: "Phoenix Auto-Revive", icon: "phoenix", cat: "survival", boolean: true, cost: 0, adOnly: true, adCost: 2, desc: "Automatically resurrects with 2 vitals once per run." },
+  { id: "slowReflex", name: "Chrono Reflex Matrix", icon: "clock", cat: "survival", max: 4, costs: [0, 150, 320, 650], adCost: 2, desc: "Extends Time Warp duration and expands tactical reaction window." },
+  { id: "nearMissCharge", name: "Near-Miss Reflector", icon: "shield", cat: "survival", max: 3, costs: [0, 180, 420], adCost: 2, desc: "Grazing obstacles awards +50 score and recharges your shield." },
 
   // COINS & LOOT
-  { id: "magnet", name: "Credit Magnet Array", icon: "magnet", cat: "coins", max: 5, costs: [0, 100, 200, 400, 750], desc: "Increases credit pull radius up to 600px and attraction velocity." },
-  { id: "multiplier", name: "Credit Multiplier", icon: "coin", cat: "coins", max: 5, costs: [0, 150, 300, 600, 1200], desc: "Increases credits earned per pickup from 1x up to 5x." },
-  { id: "passiveVacuum", name: "Ambient Field Vacuum", icon: "target", cat: "coins", max: 4, costs: [0, 140, 300, 650], desc: "Permanent ambient magnetic field pulls credits within 200px." },
-  { id: "coinFrenzy", name: "Credit Rush Protocol", icon: "bolt", cat: "coins", boolean: true, cost: 450, desc: "Every 40 credits collected unleashes a 5-second bonus shower." },
-  { id: "luckyRadar", name: "Supply Crate Radar", icon: "mystery", cat: "coins", max: 3, costs: [0, 180, 380], desc: "Increases spawn rate of Supply Crates and Vital Cores." },
-  { id: "discountCard", name: "Tactical Trade Pass", icon: "diamond", cat: "coins", max: 3, costs: [0, 220, 500], desc: "Permanently reduces upgrade armory costs by 15%, 25%, 35%." },
+  { id: "magnet", name: "Credit Magnet Array", icon: "magnet", cat: "coins", max: 5, costs: [0, 100, 200, 400, 750], adCost: 2, desc: "Increases credit pull radius up to 600px and attraction velocity." },
+  { id: "multiplier", name: "Credit Multiplier", icon: "coin", cat: "coins", max: 5, costs: [0, 150, 300, 600, 1200], adCost: 2, desc: "Increases credits earned per pickup from 1x up to 5x." },
+  { id: "passiveVacuum", name: "Ambient Field Vacuum", icon: "target", cat: "coins", max: 4, costs: [0, 140, 300, 650], adCost: 2, desc: "Permanent ambient magnetic field pulls credits within 200px." },
+  { id: "coinFrenzy", name: "Credit Rush Protocol", icon: "bolt", cat: "coins", boolean: true, cost: 0, adOnly: true, adCost: 2, desc: "Every 40 credits collected unleashes a 5-second bonus shower." },
+  { id: "luckyRadar", name: "Supply Crate Radar", icon: "mystery", cat: "coins", max: 3, costs: [0, 180, 380], adCost: 2, desc: "Increases spawn rate of Supply Crates and Vital Cores." },
+  { id: "discountCard", name: "Tactical Trade Pass", icon: "diamond", cat: "coins", max: 3, costs: [0, 220, 500], adCost: 2, desc: "Permanently reduces upgrade armory costs by 15%, 25%, 35%." },
 
   // AGILITY & MOVEMENT
-  { id: "doubleJump", name: "Dual Thruster Jump", icon: "boost", cat: "agility", boolean: true, cost: 250, desc: "Perform an aerodynamic second leap mid-air to clear barriers." },
-  { id: "glider", name: "Delta Wing Glider", icon: "board", cat: "agility", boolean: true, cost: 320, desc: "Hold input in mid-air to deploy stealth delta-wing glide." },
-  { id: "highJump", name: "Kinetic Leap Servos", icon: "rocket", cat: "agility", max: 3, costs: [0, 160, 360], desc: "Increases jump altitude by up to 35% for high clearance." },
-  { id: "boxSmasher", name: "Breach Slide Ram", icon: "bolt", cat: "agility", boolean: true, cost: 380, desc: "Sliding directly breaches ground barriers for +50 bonus score." },
-  { id: "boost", name: "Overdrive Thrusters", icon: "rocket", cat: "agility", max: 5, costs: [0, 100, 220, 450, 800], desc: "Controlled turbo velocity, invulnerability, and 2x score." },
-  { id: "headstart", name: "Rocket Headstart", icon: "rocket", cat: "agility", boolean: true, cost: 420, desc: "Launch 250m ahead into the sector with +35 starting credits." },
-  { id: "comboLegend", name: "Combo Matrix Core", icon: "star", cat: "agility", max: 4, costs: [0, 180, 400, 850], desc: "Increases maximum combo multiplier up to 12x with slower decay." }
+  { id: "doubleJump", name: "Dual Thruster Jump", icon: "boost", cat: "agility", boolean: true, cost: 250, adCost: 2, desc: "Perform an aerodynamic second leap mid-air to clear barriers." },
+  { id: "glider", name: "Delta Wing Glider", icon: "board", cat: "agility", boolean: true, cost: 320, adCost: 2, desc: "Hold input in mid-air to deploy stealth delta-wing glide." },
+  { id: "highJump", name: "Kinetic Leap Servos", icon: "rocket", cat: "agility", max: 3, costs: [0, 160, 360], adCost: 2, desc: "Increases jump altitude by up to 35% for high clearance." },
+  { id: "boxSmasher", name: "Breach Slide Ram", icon: "bolt", cat: "agility", boolean: true, cost: 380, adCost: 2, desc: "Sliding directly breaches ground barriers for +50 bonus score." },
+  { id: "boost", name: "Overdrive Thrusters", icon: "rocket", cat: "agility", max: 5, costs: [0, 100, 220, 450, 800], adCost: 2, desc: "Controlled turbo velocity, invulnerability, and 2x score." },
+  { id: "headstart", name: "Rocket Headstart", icon: "rocket", cat: "agility", boolean: true, cost: 0, adOnly: true, adCost: 2, desc: "Launch 250m ahead into the sector with +35 starting credits." },
+  { id: "comboLegend", name: "Combo Matrix Core", icon: "star", cat: "agility", max: 4, costs: [0, 180, 400, 850], adCost: 2, desc: "Increases maximum combo multiplier up to 12x with slower decay." }
 ];
 
 function updateUpgradeBadge() {
@@ -4950,6 +5209,7 @@ function updateUpgradeBadge() {
   let affordableCount = 0;
 
   for (const cfg of UPGRADES_CONFIG) {
+    if (cfg.adOnly) continue;
     if (cfg.boolean) {
       if (!upgrades[cfg.id]) {
         const finalCost = Math.round(cfg.cost * discount);
@@ -4990,21 +5250,29 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
 
   let cardsHtml = "";
   for (const item of filtered) {
+    const adReq = item.adCost || 2;
     if (item.boolean) {
       const isUnlocked = !!upgrades[item.id];
-      const finalCost = Math.round(item.cost * discount);
+      const finalCost = Math.round((item.cost || 0) * discount);
+      const prog = getAdProgress(`upg:${item.id}`);
+      const actionHtml = isUnlocked
+        ? `<button class="upgrade-btn" disabled>UNLOCKED</button>`
+        : `
+          <div class="shop-btn-group">
+            ${!item.adOnly ? `<button class="upgrade-btn" data-upg-bool="${item.id}" data-cost="${finalCost}">UNLOCK (${finalCost} CR)</button>` : ''}
+            <button class="ad-action-btn" data-ad-upg-bool="${item.id}">WATCH AD (${prog}/${adReq}) +15 CR</button>
+          </div>
+        `;
       cardsHtml += `
         <div class="upgrade-card">
           <div class="upgrade-header">
-            <span class="upgrade-title">${tacIcon(item.icon || "bolt", "tac-ico-sm")} ${item.name}</span>
+            <span class="upgrade-title">${tacIcon(item.icon || "bolt", "tac-ico-sm")} ${item.name}${item.adOnly ? '<span class="ad-only-badge">AD ONLY</span>' : ''}</span>
             <span class="upgrade-title">${isUnlocked ? tacIcon("check", "tac-ico-sm") : tacIcon("lock", "tac-ico-sm")}</span>
           </div>
           <div class="upgrade-desc">${item.desc}</div>
           <div class="upgrade-action-row">
-            <span>${isUnlocked ? 'Unlocked' : 'Locked'}</span>
-            <button class="upgrade-btn" data-upg-bool="${item.id}" data-cost="${finalCost}" ${isUnlocked ? 'disabled' : ''}>
-              ${isUnlocked ? 'UNLOCKED' : `UNLOCK (${finalCost} CR)`}
-            </button>
+            <span>${isUnlocked ? 'Unlocked' : (item.adOnly ? 'Watch Ads to Unlock' : 'Coins or Ads')}</span>
+            ${actionHtml}
           </div>
         </div>
       `;
@@ -5013,6 +5281,15 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
       const isMax = curLvl >= item.max;
       const baseCost = isMax ? 0 : item.costs[curLvl];
       const finalCost = Math.round(baseCost * discount);
+      const prog = getAdProgress(`upg:${item.id}`);
+      const actionHtml = isMax
+        ? `<button class="upgrade-btn" disabled>MAX LEVEL</button>`
+        : `
+          <div class="shop-btn-group">
+            <button class="upgrade-btn" data-upg-tier="${item.id}" data-cost="${finalCost}">UPGRADE (${finalCost} CR)</button>
+            <button class="ad-action-btn" data-ad-upg-tier="${item.id}">WATCH AD (${prog}/${adReq}) +15 CR</button>
+          </div>
+        `;
 
       cardsHtml += `
         <div class="upgrade-card">
@@ -5023,9 +5300,7 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
           <div class="upgrade-desc">${item.desc}</div>
           <div class="upgrade-action-row">
             <span>Level ${curLvl}/${item.max}</span>
-            <button class="upgrade-btn" data-upg-tier="${item.id}" data-cost="${finalCost}" ${isMax ? 'disabled' : ''}>
-              ${isMax ? 'MAX LEVEL' : `UPGRADE (${finalCost} CR)`}
-            </button>
+            ${actionHtml}
           </div>
         </div>
       `;
@@ -5037,6 +5312,14 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
       <span>Total Credits:</span>
       <strong>${totalCoins.toLocaleString()} CR</strong>
       ${discount < 1.0 ? `<small style="color:#ffd700; margin-left:6px;">(-${Math.round((1 - discount) * 100)}% Discount)</small>` : ''}
+    </div>
+
+    <div class="shop-ad-gift-banner">
+      <div>
+        <strong>Sponsored Gift Drop <span class="ad-only-badge">AD ONLY</span></strong>
+        <small>Watch an Adsterra ad to claim +35 CR &amp; +1 Hoverboard gift!</small>
+      </div>
+      <button id="shopAdGiftBtn" class="ad-action-btn" type="button">WATCH AD</button>
     </div>
 
     <!-- CATEGORY TABS -->
@@ -5054,6 +5337,25 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
 
   openModal("Upgrades & Armory", html);
 
+  $("shopAdGiftBtn")?.addEventListener("click", () => {
+    soundClick();
+    AdsterraRewards.open({
+      title: "Sponsored Gift Drop",
+      desc: "Watch this Adsterra ad to claim +35 Credits and +1 Hoverboard!",
+      claimLabel: "CLAIM +35 CR & +1 BOARD",
+      rewardFn: () => {
+        totalCoins += 35;
+        hoverboardCount += 1;
+        saveHoverboards();
+        localStorage.setItem("asbilyTotalCoins", totalCoins);
+        updateMenuStats();
+        updateUpgradeBadge();
+        showAlert("Gift Claimed!", "Received +35 Credits and +1 Hoverboard!");
+        showUpgrades(selectedTab);
+      }
+    });
+  });
+
   // Bind category tabs
   document.querySelectorAll("[data-tab]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -5063,7 +5365,7 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
     });
   });
 
-  // Bind tier upgrades
+  // Bind tier upgrades (coin purchase + small cashback gift)
   document.querySelectorAll("[data-upg-tier]").forEach(btn => {
     btn.addEventListener("click", () => {
       const id = btn.getAttribute("data-upg-tier");
@@ -5075,41 +5377,118 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
       if (curLvl >= cfg.max) return;
 
       if (totalCoins < cost) {
-        showAlert("Not Enough Coins", `You need ${cost} coins!`);
+        showAlert("Not Enough Coins", `You need ${cost} coins, or watch ads to upgrade!`);
         return;
       }
 
-      totalCoins -= cost;
+      totalCoins = totalCoins - cost + 10;
       upgrades[id] = curLvl + 1;
+      delete adProgress[`upg:${id}`];
+      saveAdProgress();
       saveUpgrades();
       localStorage.setItem("asbilyTotalCoins", totalCoins);
       updateMenuStats();
       updateUpgradeBadge();
       soundPowerup();
+      showAlert("Upgrade Acquired!", `${cfg.name} upgraded! Small gift: +10 CR cashback!`);
       showUpgrades(selectedTab);
     });
   });
 
-  // Bind boolean upgrades
+  // Bind boolean upgrades (coin purchase + small cashback gift)
   document.querySelectorAll("[data-upg-bool]").forEach(btn => {
     btn.addEventListener("click", () => {
       const id = btn.getAttribute("data-upg-bool");
       const cost = Number(btn.getAttribute("data-cost"));
-      if (upgrades[id]) return;
+      const cfg = UPGRADES_CONFIG.find(u => u.id === id);
+      if (!cfg || cfg.adOnly || upgrades[id]) return;
 
       if (totalCoins < cost) {
-        showAlert("Not Enough Coins", `You need ${cost} coins!`);
+        showAlert("Not Enough Coins", `You need ${cost} coins, or watch ads to unlock!`);
         return;
       }
 
-      totalCoins -= cost;
+      totalCoins = totalCoins - cost + 10;
       upgrades[id] = true;
+      delete adProgress[`upg:${id}`];
+      saveAdProgress();
       saveUpgrades();
       localStorage.setItem("asbilyTotalCoins", totalCoins);
       updateMenuStats();
       updateUpgradeBadge();
       soundPowerup();
+      showAlert("Upgrade Unlocked!", `${cfg.name} unlocked! Small gift: +10 CR cashback!`);
       showUpgrades(selectedTab);
+    });
+  });
+
+  // Bind Ad tier upgrades (+15 CR gift per ad)
+  document.querySelectorAll("[data-ad-upg-tier]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-ad-upg-tier");
+      const cfg = UPGRADES_CONFIG.find(u => u.id === id);
+      if (!cfg) return;
+      const curLvl = upgrades[id] || 1;
+      if (curLvl >= cfg.max) return;
+      const adReq = cfg.adCost || 2;
+      soundClick();
+      AdsterraRewards.open({
+        title: `Upgrade ${cfg.name}`,
+        desc: `Watch this Adsterra ad to gain +15 CR gift and advance ${cfg.name} (${getAdProgress(`upg:${id}`) + 1}/${adReq}).`,
+        claimLabel: "CLAIM PROGRESS +15 CR",
+        rewardFn: () => {
+          const nextProg = getAdProgress(`upg:${id}`) + 1;
+          totalCoins += 15;
+          if (nextProg >= adReq) {
+            upgrades[id] = Math.min(cfg.max, (upgrades[id] || 1) + 1);
+            delete adProgress[`upg:${id}`];
+            saveUpgrades();
+            showAlert("Upgrade Complete!", `${cfg.name} upgraded +1 level & +15 CR gift received!`);
+          } else {
+            adProgress[`upg:${id}`] = nextProg;
+            showAlert("Gift & Progress!", `+15 CR gift received! (${nextProg}/${adReq} ads watched)`);
+          }
+          saveAdProgress();
+          localStorage.setItem("asbilyTotalCoins", totalCoins);
+          updateMenuStats();
+          updateUpgradeBadge();
+          showUpgrades(selectedTab);
+        }
+      });
+    });
+  });
+
+  // Bind Ad boolean unlocks (+15 CR gift per ad)
+  document.querySelectorAll("[data-ad-upg-bool]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-ad-upg-bool");
+      const cfg = UPGRADES_CONFIG.find(u => u.id === id);
+      if (!cfg || upgrades[id]) return;
+      const adReq = cfg.adCost || 2;
+      soundClick();
+      AdsterraRewards.open({
+        title: `Unlock ${cfg.name}`,
+        desc: `Watch this Adsterra ad to claim +15 CR gift and progress toward unlocking ${cfg.name} (${getAdProgress(`upg:${id}`) + 1}/${adReq}).`,
+        claimLabel: "CLAIM PROGRESS +15 CR",
+        rewardFn: () => {
+          const nextProg = getAdProgress(`upg:${id}`) + 1;
+          totalCoins += 15;
+          if (nextProg >= adReq) {
+            upgrades[id] = true;
+            delete adProgress[`upg:${id}`];
+            saveUpgrades();
+            showAlert("Unlocked via Ad!", `${cfg.name} is now unlocked! +15 CR gift received!`);
+          } else {
+            adProgress[`upg:${id}`] = nextProg;
+            showAlert("Gift & Progress!", `+15 CR gift received! (${nextProg}/${adReq} ads watched)`);
+          }
+          saveAdProgress();
+          localStorage.setItem("asbilyTotalCoins", totalCoins);
+          updateMenuStats();
+          updateUpgradeBadge();
+          showUpgrades(selectedTab);
+        }
+      });
     });
   });
 }
@@ -5137,21 +5516,32 @@ function showCharacters() {
       const char = CHARACTERS[key];
       const isUnlocked = unlockedChars.includes(char.id);
       const isSelected = currentChar === char.id;
+      const adReq = char.adCost || 2;
+      const prog = getAdProgress(`char:${char.id}`);
+      const giftAmt = char.adOnly ? 20 : 15;
+
+      let buttonsHtml = "";
+      if (isSelected) {
+        buttonsHtml = '<button class="char-btn active-btn">ACTIVE</button>';
+      } else if (isUnlocked) {
+        buttonsHtml = `<button class="char-btn equip-btn" data-char="${char.id}">EQUIP</button>`;
+      } else {
+        buttonsHtml = `
+          <div class="shop-btn-col">
+            ${!char.adOnly ? `<button class="char-btn unlock-btn" data-unlock="${char.id}">UNLOCK (${char.cost} CR)</button>` : ''}
+            <button class="char-btn ad-unlock-btn" data-ad-unlock-char="${char.id}">WATCH AD (${prog}/${adReq}) +${giftAmt} CR</button>
+          </div>
+        `;
+      }
 
       tabsHtml += `
         <div class="char-card ${isSelected ? 'selected' : ''}">
           <div class="char-avatar-box">${tacIcon(char.icon, "tac-ico-lg")}</div>
-          <div class="char-info">
-            <div class="char-name">${char.name}</div>
+          <div class="char-info" style="min-width:0;">
+            <div class="char-name">${char.name}${char.adOnly ? '<span class="ad-only-badge">AD ONLY</span>' : ''}</div>
             <div class="char-perk">${char.perk}</div>
           </div>
-          ${
-            isSelected
-              ? '<button class="char-btn active-btn">ACTIVE</button>'
-              : isUnlocked
-              ? `<button class="char-btn equip-btn" data-char="${char.id}">EQUIP</button>`
-              : `<button class="char-btn unlock-btn" data-unlock="${char.id}">UNLOCK (${char.cost} CR)</button>`
-          }
+          ${buttonsHtml}
         </div>
       `;
     }
@@ -5210,18 +5600,56 @@ function showCharacters() {
     btn.addEventListener("click", () => {
       const id = btn.getAttribute("data-unlock");
       const char = CHARACTERS[id];
+      if (!char || char.adOnly) return;
       if (totalCoins < char.cost) {
-        showAlert("Not Enough Coins", `You need ${char.cost} coins to unlock!`);
+        showAlert("Not Enough Coins", `You need ${char.cost} coins, or watch ads to unlock!`);
         return;
       }
-      totalCoins -= char.cost;
+      totalCoins = totalCoins - char.cost + 10;
       unlockedChars.push(id);
       currentChar = id;
+      delete adProgress[`char:${id}`];
+      saveAdProgress();
       saveCharacters();
       localStorage.setItem("asbilyTotalCoins", totalCoins);
       updateMenuStats();
       soundPowerup();
+      showAlert("Runner Unlocked!", `${char.name} equipped! Small gift: +10 CR cashback!`);
       showCharacters();
+    });
+  });
+
+  document.querySelectorAll("[data-ad-unlock-char]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-ad-unlock-char");
+      const char = CHARACTERS[id];
+      if (!char || unlockedChars.includes(id)) return;
+      const adReq = char.adCost || 2;
+      const giftAmt = char.adOnly ? 20 : 15;
+      soundClick();
+      AdsterraRewards.open({
+        title: `Unlock ${char.name}`,
+        desc: `Watch this Adsterra ad to claim +${giftAmt} CR gift and progress toward unlocking ${char.name} (${getAdProgress(`char:${id}`) + 1}/${adReq}).`,
+        claimLabel: `CLAIM +${giftAmt} CR & PROGRESS`,
+        rewardFn: () => {
+          const nextProg = getAdProgress(`char:${id}`) + 1;
+          totalCoins += giftAmt;
+          if (nextProg >= adReq) {
+            unlockedChars.push(id);
+            currentChar = id;
+            delete adProgress[`char:${id}`];
+            saveCharacters();
+            showAlert("Runner Unlocked!", `${char.name} unlocked via Ads & +${giftAmt} CR gift claimed!`);
+          } else {
+            adProgress[`char:${id}`] = nextProg;
+            showAlert("Gift & Progress!", `+${giftAmt} CR gift received! (${nextProg}/${adReq} ads watched)`);
+          }
+          saveAdProgress();
+          localStorage.setItem("asbilyTotalCoins", totalCoins);
+          updateMenuStats();
+          showCharacters();
+        }
+      });
     });
   });
 }
@@ -5242,21 +5670,32 @@ function showPets() {
     const pet = PETS[key];
     const isUnlocked = unlockedPets.includes(pet.id);
     const isSelected = currentPet === pet.id;
+    const adReq = pet.adCost || 2;
+    const prog = getAdProgress(`pet:${pet.id}`);
+    const giftAmt = pet.adOnly ? 20 : 15;
+
+    let buttonsHtml = "";
+    if (isSelected) {
+      buttonsHtml = '<button class="char-btn active-btn">ACTIVE</button>';
+    } else if (isUnlocked) {
+      buttonsHtml = `<button class="char-btn equip-btn" data-pet="${pet.id}">EQUIP</button>`;
+    } else {
+      buttonsHtml = `
+        <div class="shop-btn-col">
+          ${!pet.adOnly ? `<button class="char-btn unlock-btn" data-unlock-pet="${pet.id}">UNLOCK (${pet.cost} CR)</button>` : ''}
+          <button class="char-btn ad-unlock-btn" data-ad-unlock-pet="${pet.id}">WATCH AD (${prog}/${adReq}) +${giftAmt} CR</button>
+        </div>
+      `;
+    }
 
     html += `
       <div class="pet-card ${isSelected ? 'selected' : ''}">
         <div class="pet-avatar-box">${tacIcon(pet.icon, "tac-ico-lg")}</div>
-        <div class="pet-info">
-          <div class="pet-name">${pet.name}</div>
+        <div class="pet-info" style="min-width:0;">
+          <div class="pet-name">${pet.name}${pet.adOnly ? '<span class="ad-only-badge">AD ONLY</span>' : ''}</div>
           <div class="pet-perk">${pet.perk}</div>
         </div>
-        ${
-          isSelected
-            ? '<button class="char-btn active-btn">ACTIVE</button>'
-            : isUnlocked
-            ? `<button class="char-btn equip-btn" data-pet="${pet.id}">EQUIP</button>`
-            : `<button class="char-btn unlock-btn" data-unlock-pet="${pet.id}">UNLOCK (${pet.cost} CR)</button>`
-        }
+        ${buttonsHtml}
       </div>
     `;
   }
@@ -5278,18 +5717,56 @@ function showPets() {
     btn.addEventListener("click", () => {
       const id = btn.getAttribute("data-unlock-pet");
       const pet = PETS[id];
+      if (!pet || pet.adOnly) return;
       if (totalCoins < pet.cost) {
-        showAlert("Not Enough Coins", `You need ${pet.cost} coins to unlock!`);
+        showAlert("Not Enough Coins", `You need ${pet.cost} coins, or watch ads to unlock!`);
         return;
       }
-      totalCoins -= pet.cost;
+      totalCoins = totalCoins - pet.cost + 10;
       unlockedPets.push(id);
       currentPet = id;
+      delete adProgress[`pet:${id}`];
+      saveAdProgress();
       savePets();
       localStorage.setItem("asbilyTotalCoins", totalCoins);
       updateMenuStats();
       soundPowerup();
+      showAlert("Drone Unlocked!", `${pet.name} deployed! Small gift: +10 CR cashback!`);
       showPets();
+    });
+  });
+
+  document.querySelectorAll("[data-ad-unlock-pet]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-ad-unlock-pet");
+      const pet = PETS[id];
+      if (!pet || unlockedPets.includes(id)) return;
+      const adReq = pet.adCost || 2;
+      const giftAmt = pet.adOnly ? 20 : 15;
+      soundClick();
+      AdsterraRewards.open({
+        title: `Unlock ${pet.name}`,
+        desc: `Watch this Adsterra ad to claim +${giftAmt} CR gift and progress toward ${pet.name} (${getAdProgress(`pet:${id}`) + 1}/${adReq}).`,
+        claimLabel: `CLAIM +${giftAmt} CR & PROGRESS`,
+        rewardFn: () => {
+          const nextProg = getAdProgress(`pet:${id}`) + 1;
+          totalCoins += giftAmt;
+          if (nextProg >= adReq) {
+            unlockedPets.push(id);
+            currentPet = id;
+            delete adProgress[`pet:${id}`];
+            savePets();
+            showAlert("Drone Unlocked!", `${pet.name} unlocked via Ads & +${giftAmt} CR gift claimed!`);
+          } else {
+            adProgress[`pet:${id}`] = nextProg;
+            showAlert("Gift & Progress!", `+${giftAmt} CR gift received! (${nextProg}/${adReq} ads watched)`);
+          }
+          saveAdProgress();
+          localStorage.setItem("asbilyTotalCoins", totalCoins);
+          updateMenuStats();
+          showPets();
+        }
+      });
     });
   });
 }
@@ -5311,8 +5788,55 @@ const WHEEL_PRIZES = [
 let isWheelSpinning = false;
 let wheelRotation = 0;
 
+function startWheelSpin(onFinished) {
+  if (isWheelSpinning) return;
+  isWheelSpinning = true;
+  if ($("spinActionBtn")) $("spinActionBtn").disabled = true;
+  if ($("adSpinActionBtn")) $("adSpinActionBtn").disabled = true;
+  if ($("wheelResultBox")) $("wheelResultBox").innerHTML = "";
+
+  const targetIdx = Math.floor(Math.random() * WHEEL_PRIZES.length);
+  const sliceAngle = (Math.PI * 2) / WHEEL_PRIZES.length;
+  const fullSpins = 5 + Math.floor(Math.random() * 3);
+  const targetRotation = wheelRotation + (fullSpins * Math.PI * 2) + (WHEEL_PRIZES.length - targetIdx) * sliceAngle - (sliceAngle / 2);
+
+  const startRot = wheelRotation;
+  const totalDist = targetRotation - startRot;
+  const duration = 3800;
+  const startTime = performance.now();
+  let lastSoundTick = -1;
+
+  function animWheel(now = performance.now()) {
+    const currentTime = typeof now === "number" && !isNaN(now) ? now : performance.now();
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(1, elapsed / duration);
+    const ease = 1 - Math.pow(1 - progress, 3);
+    wheelRotation = startRot + totalDist * ease;
+
+    const currentWedge = Math.floor((wheelRotation / sliceAngle) % WHEEL_PRIZES.length);
+    if (currentWedge !== lastSoundTick) {
+      lastSoundTick = currentWedge;
+      playTone(500 + (currentWedge * 30), "sine", 0.03, 0.02);
+    }
+
+    renderWheel(wheelRotation);
+
+    if (progress < 1) {
+      requestAnimationFrame(animWheel);
+    } else {
+      isWheelSpinning = false;
+      const prize = WHEEL_PRIZES[targetIdx];
+      handleWheelWin(prize);
+      if (typeof onFinished === "function") onFinished();
+    }
+  }
+
+  requestAnimationFrame(animWheel);
+}
+
 function showLuckySpin() {
-  const isFree = (Date.now() - lastSpinTime > 2 * 60 * 60 * 1000) || lastSpinTime === 0;
+  const getIsFree = () => (Date.now() - lastSpinTime > 2 * 60 * 60 * 1000) || lastSpinTime === 0;
+  const isFree = getIsFree();
 
   const html = `
     <div class="wheel-container">
@@ -5325,8 +5849,11 @@ function showLuckySpin() {
         <button id="spinActionBtn" class="spin-btn-action" ${isWheelSpinning ? 'disabled' : ''}>
           ${isFree ? 'FREE SPIN' : 'SPIN (50 CR)'}
         </button>
-        <small style="color: #334155; font-size: 12px; font-weight: 600;">
-          ${isFree ? 'Free spin available now!' : 'Next free spin in 2 hours or spin with 50 credits'}
+        <button id="adSpinActionBtn" class="ad-spin-btn ${isFree ? 'hidden' : ''}" ${isWheelSpinning ? 'disabled' : ''}>
+          WATCH AD FOR GIFT SPIN (+20 CR)
+        </button>
+        <small id="spinHintText" style="color: #334155; font-size: 12px; font-weight: 600;">
+          ${isFree ? 'Free spin available now! After free spin, watch an ad for a gift spin.' : 'Spin with 50 CR or watch an Adsterra ad for a free spin + 20 CR gift!'}
         </small>
         <div id="wheelResultBox"></div>
       </div>
@@ -5337,11 +5864,31 @@ function showLuckySpin() {
 
   renderWheel(wheelRotation);
 
+  const syncSpinControls = () => {
+    const freeNow = getIsFree();
+    const spinBtn = $("spinActionBtn");
+    const adBtn = $("adSpinActionBtn");
+    const hint = $("spinHintText");
+    if (spinBtn) {
+      spinBtn.disabled = isWheelSpinning;
+      spinBtn.textContent = freeNow ? "FREE SPIN" : "SPIN (50 CR)";
+    }
+    if (adBtn) {
+      adBtn.disabled = isWheelSpinning;
+      adBtn.classList.toggle("hidden", freeNow);
+    }
+    if (hint) {
+      hint.textContent = freeNow
+        ? "Free spin available now! After free spin, watch an ad for a gift spin."
+        : "Spin with 50 CR or watch an Adsterra ad for a free spin + 20 CR gift!";
+    }
+  };
+
   $("spinActionBtn")?.addEventListener("click", () => {
     if (isWheelSpinning) return;
-    const canSpinFree = (Date.now() - lastSpinTime > 2 * 60 * 60 * 1000) || lastSpinTime === 0;
+    const canSpinFree = getIsFree();
     if (!canSpinFree && totalCoins < 50) {
-      showAlert("Not Enough Coins", "You need 50 coins to spin, or wait for the free spin timer!");
+      showAlert("Not Enough Coins", "Need 50 CR or tap 'WATCH AD FOR GIFT SPIN' below!");
       return;
     }
 
@@ -5355,48 +5902,23 @@ function showLuckySpin() {
       updateSpinBadge();
     }
 
-    isWheelSpinning = true;
-    $("spinActionBtn").disabled = true;
-    $("wheelResultBox").innerHTML = "";
+    startWheelSpin(syncSpinControls);
+  });
 
-    // Pick target prize
-    const targetIdx = Math.floor(Math.random() * WHEEL_PRIZES.length);
-    const sliceAngle = (Math.PI * 2) / WHEEL_PRIZES.length;
-    const fullSpins = 5 + Math.floor(Math.random() * 3);
-    const targetRotation = wheelRotation + (fullSpins * Math.PI * 2) + (WHEEL_PRIZES.length - targetIdx) * sliceAngle - (sliceAngle / 2);
-
-    const startRot = wheelRotation;
-    const totalDist = targetRotation - startRot;
-    const duration = 3800;
-    const startTime = performance.now();
-    let lastSoundTick = -1;
-
-    function animWheel(now = performance.now()) {
-      const currentTime = typeof now === "number" && !isNaN(now) ? now : performance.now();
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(1, elapsed / duration);
-      const ease = 1 - Math.pow(1 - progress, 3);
-      wheelRotation = startRot + totalDist * ease;
-
-      const currentWedge = Math.floor((wheelRotation / sliceAngle) % WHEEL_PRIZES.length);
-      if (currentWedge !== lastSoundTick) {
-        lastSoundTick = currentWedge;
-        playTone(500 + (currentWedge * 30), "sine", 0.03, 0.02);
+  $("adSpinActionBtn")?.addEventListener("click", () => {
+    if (isWheelSpinning) return;
+    soundClick();
+    AdsterraRewards.open({
+      title: "Lucky Spin Gift Ad",
+      desc: "Watch this Adsterra ad to unlock a free Lucky Spin + a +20 CR bonus gift!",
+      claimLabel: "SPIN WHEEL +20 CR GIFT",
+      rewardFn: () => {
+        totalCoins += 20;
+        localStorage.setItem("asbilyTotalCoins", totalCoins);
+        updateMenuStats();
+        startWheelSpin(syncSpinControls);
       }
-
-      renderWheel(wheelRotation);
-
-      if (progress < 1) {
-        requestAnimationFrame(animWheel);
-      } else {
-        isWheelSpinning = false;
-        const prize = WHEEL_PRIZES[targetIdx];
-        handleWheelWin(prize);
-        if ($("spinActionBtn")) $("spinActionBtn").disabled = false;
-      }
-    }
-
-    requestAnimationFrame(animWheel);
+    });
   });
 }
 
@@ -5562,6 +6084,7 @@ function showJukebox() {
 function showDailyRewards() {
   const todayKey = getTodayDateKey();
   const isClaimedToday = (lastDailyClaimDate === todayKey);
+  const isAdGiftClaimedToday = (lastDailyAdDate === todayKey);
 
   let grid = '<div class="daily-calendar-grid">';
   DAILY_REWARDS.forEach((rew) => {
@@ -5582,12 +6105,37 @@ function showDailyRewards() {
     ? '<button class="daily-claim-btn" disabled>COME BACK TOMORROW FOR DAY ' + ((dailyLoginDay % 7) + 1) + '</button>'
     : '<button id="dailyClaimNowBtn" class="daily-claim-btn">CLAIM DAY ' + dailyLoginDay + ' REWARD</button>';
 
-  openModal("7-Day Login Rewards", 
+  const adGiftBtnHtml = isAdGiftClaimedToday
+    ? '<button class="ad-spin-btn" style="margin:8px auto 0;display:block;" disabled>DAILY AD GIFT CLAIMED ✓</button>'
+    : '<button id="dailyAdGiftBtn" class="ad-spin-btn" style="margin:8px auto 0;display:block;">WATCH AD FOR EXTRA GIFT (+30 CR &amp; +1 BOARD)</button>';
+
+  openModal("7-Day Login Rewards",
     '<p style="font-size:12px; color:#334155; font-weight:600; margin-top:-6px;">' +
       'Log in every day to claim free coins, hoverboards, super boosters, and the Day 7 1,000 Coin JACKPOT!' +
     '</p>' +
-    grid + btnHtml
+    grid + btnHtml + adGiftBtnHtml
   );
+
+  $("dailyAdGiftBtn")?.addEventListener("click", () => {
+    if (isAdGiftClaimedToday) return;
+    soundClick();
+    AdsterraRewards.open({
+      title: "Daily Bonus Ad Gift",
+      desc: "Watch this Adsterra ad to claim your daily extra gift (+30 Credits & +1 Hoverboard)!",
+      claimLabel: "CLAIM +30 CR & +1 BOARD",
+      rewardFn: () => {
+        lastDailyAdDate = todayKey;
+        localStorage.setItem("asbilyLastDailyAdDate", lastDailyAdDate);
+        totalCoins += 30;
+        hoverboardCount += 1;
+        saveHoverboards();
+        localStorage.setItem("asbilyTotalCoins", totalCoins);
+        updateMenuStats();
+        showAlert("Daily Gift Claimed!", "Received +30 Credits and +1 Hoverboard!");
+        showDailyRewards();
+      }
+    });
+  });
 
   $("dailyClaimNowBtn")?.addEventListener("click", () => {
     if (isClaimedToday) return;
@@ -6800,6 +7348,18 @@ $("restartBtn")?.addEventListener("click", () => {
 
 $("reviveBtn")?.addEventListener("click", () => {
   revivePlayer();
+});
+
+$("watchAdReviveBtn")?.addEventListener("click", () => {
+  soundClick();
+  AdsterraRewards.open({
+    title: "Watch Ad & Continue",
+    desc: "View this Adsterra ad to revive immediately and claim +15 CR gift!",
+    claimLabel: "REVIVE +15 CR GIFT",
+    rewardFn: () => {
+      revivePlayerWithReward();
+    }
+  });
 });
 
 $("pauseBtn")?.addEventListener("click", togglePause);
