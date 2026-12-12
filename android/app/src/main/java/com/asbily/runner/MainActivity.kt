@@ -1,8 +1,12 @@
 package com.asbily.runner
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -28,17 +32,33 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private lateinit var bannerContainer: FrameLayout
     private lateinit var unityAdsManager: UnityAdsManager
+    private var connectivityManager: ConnectivityManager? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var lastBackPressMs: Long = 0L
 
     companion object {
         private const val APP_HOST = "appassets.androidplatform.net"
         private const val ENTRY_URL = "https://$APP_HOST/assets/index.html"
+    }
+
+    private fun isDeviceOnline(): Boolean {
+        return try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } catch (_: Exception) {
+            true
+        }
     }
 
     inner class AndroidAdsBridge {
@@ -71,6 +91,82 @@ class MainActivity : AppCompatActivity() {
         fun isFullScreenAdReady(): Boolean {
             return unityAdsManager.isFullScreenAdReady()
         }
+
+        @JavascriptInterface
+        fun getAppVersion(): String {
+            return BuildConfig.VERSION_NAME
+        }
+
+        @JavascriptInterface
+        fun isNetworkOnline(): Boolean {
+            return isDeviceOnline()
+        }
+
+        @JavascriptInterface
+        fun openExternalUrl(url: String?) {
+            val cleanUrl = url?.trim() ?: return
+            if (!cleanUrl.startsWith("https://") && !cleanUrl.startsWith("http://")) return
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(cleanUrl)))
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun shareApp(title: String?, text: String?) {
+            val shareText = text?.trim() ?: return
+            val chooserTitle = title?.trim().takeUnless { it.isNullOrEmpty() } ?: "Share Asbily Runner"
+            runOnUiThread {
+                try {
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, chooserTitle)
+                        putExtra(Intent.EXTRA_TEXT, shareText)
+                    }
+                    startActivity(Intent.createChooser(sendIntent, chooserTitle))
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun checkForUpdates(url: String?) {
+            val targetUrl = url?.trim() ?: return
+            if (!targetUrl.startsWith("https://")) return
+            Thread {
+                var body = ""
+                var ok = false
+                var conn: HttpURLConnection? = null
+                try {
+                    conn = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 6000
+                        readTimeout = 6000
+                        useCaches = false
+                        setRequestProperty("Accept", "application/json")
+                    }
+                    if (conn.responseCode in 200..299) {
+                        body = conn.inputStream.bufferedReader().use { it.readText() }
+                        ok = body.isNotBlank()
+                    }
+                } catch (_: Exception) {
+                    ok = false
+                } finally {
+                    try {
+                        conn?.disconnect()
+                    } catch (_: Exception) {}
+                }
+                val safeBody = JSONObject.quote(body)
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        webView.evaluateJavascript(
+                            "if (typeof window.__onAppUpdateCheckResult === 'function') { window.__onAppUpdateCheckResult($ok, $safeBody); }",
+                            null
+                        )
+                    }
+                }
+            }.start()
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -82,7 +178,7 @@ class MainActivity : AppCompatActivity() {
 
         val rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#111111"))
+            setBackgroundColor(Color.parseColor("#ffffff"))
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -90,7 +186,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#111111"))
+            setBackgroundColor(Color.parseColor("#ffffff"))
             isFocusable = true
             isFocusableInTouchMode = true
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -240,13 +336,49 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        unityAdsManager.initialize()
+        registerNetworkMonitor()
+        if (isDeviceOnline()) {
+            unityAdsManager.initialize()
+        }
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState)
         } else {
             webView.loadUrl(ENTRY_URL)
         }
+    }
+
+    private fun registerNetworkMonitor() {
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+            connectivityManager = cm
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        unityAdsManager.onConnectivityChanged(true)
+                        webView.evaluateJavascript(
+                            "if (typeof window.__onNativeNetworkChanged === 'function') { window.__onNativeNetworkChanged(true); }",
+                            null
+                        )
+                    }
+                }
+
+                override fun onLost(network: Network) {
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        val online = isDeviceOnline()
+                        unityAdsManager.onConnectivityChanged(online)
+                        webView.evaluateJavascript(
+                            "if (typeof window.__onNativeNetworkChanged === 'function') { window.__onNativeNetworkChanged($online); }",
+                            null
+                        )
+                    }
+                }
+            }
+            networkCallback = callback
+            cm.registerDefaultNetworkCallback(callback)
+        } catch (_: Exception) {}
     }
 
     private fun enableImmersiveFullscreen() {
@@ -300,6 +432,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        try {
+            networkCallback?.let { connectivityManager?.unregisterNetworkCallback(it) }
+        } catch (_: Exception) {}
+        networkCallback = null
+        connectivityManager = null
         unityAdsManager.onDestroy()
         webView.stopLoading()
         webView.destroy()

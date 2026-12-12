@@ -1,6 +1,9 @@
 package com.asbily.runner
 
 import android.app.Activity
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -54,8 +57,48 @@ class UnityAdsManager(
         private const val MAX_RETRY = 3
     }
 
+    private fun isNetworkAvailable(): Boolean {
+        return try {
+            val cm = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    fun onConnectivityChanged(online: Boolean) {
+        mainHandler.post {
+            if (isDestroyed) return@post
+            if (!online) {
+                isBannerLoading = false
+                isRewardedLoading = false
+                isInterstitialLoading = false
+                updateBannerVisibility()
+                return@post
+            }
+            if (!isInitialized) {
+                initialize()
+            } else {
+                if (shouldShowBannerForScreen(currentScreen) && !isBannerLoaded && !isBannerLoading) {
+                    bannerRetryCount = 0
+                    loadBanner()
+                }
+                if (!isRewardedReady && !isRewardedLoading) {
+                    rewardedRetryCount = 0
+                    loadRewarded()
+                }
+                if (!isInterstitialReady && !isInterstitialLoading) {
+                    interstitialRetryCount = 0
+                    loadInterstitial()
+                }
+            }
+        }
+    }
+
     fun initialize() {
-        if (isDestroyed || isInitialized || isInitializing) return
+        if (isDestroyed || isInitialized || isInitializing || !isNetworkAvailable()) return
         if (UnityAds.isInitialized) {
             isInitialized = true
             preloadAll()
@@ -85,7 +128,9 @@ class UnityAdsManager(
                         isInitializing = false
                         isInitialized = false
                         updateBannerVisibility()
-                        mainHandler.postDelayed({ initialize() }, 5_000L)
+                        if (isNetworkAvailable()) {
+                            mainHandler.postDelayed({ initialize() }, 5_000L)
+                        }
                     }
                 }
             }
@@ -145,7 +190,7 @@ class UnityAdsManager(
     }
 
     private fun loadBanner() {
-        if (isDestroyed || !isInitialized || isBannerLoaded || isBannerLoading) return
+        if (isDestroyed || !isInitialized || isBannerLoaded || isBannerLoading || !isNetworkAvailable()) return
         isBannerLoading = true
         bannerView?.destroy()
         bannerContainer.removeAllViews()
@@ -178,7 +223,7 @@ class UnityAdsManager(
                     isBannerLoading = false
                     isBannerLoaded = false
                     updateBannerVisibility()
-                    if (bannerRetryCount < MAX_RETRY) {
+                    if (bannerRetryCount < MAX_RETRY && isNetworkAvailable()) {
                         bannerRetryCount++
                         val delayMs = bannerRetryCount * 8_000L
                         mainHandler.postDelayed({ loadBanner() }, delayMs)
@@ -198,7 +243,7 @@ class UnityAdsManager(
     }
 
     private fun loadRewarded() {
-        if (isDestroyed || !isInitialized || isRewardedReady || isRewardedLoading) return
+        if (isDestroyed || !isInitialized || isRewardedReady || isRewardedLoading || !isNetworkAvailable()) return
         isRewardedLoading = true
         UnityAds.load(
             BuildConfig.UNITY_REWARDED_ID,
@@ -222,7 +267,7 @@ class UnityAdsManager(
                         if (isDestroyed) return@post
                         isRewardedLoading = false
                         isRewardedReady = false
-                        if (rewardedRetryCount < MAX_RETRY) {
+                        if (rewardedRetryCount < MAX_RETRY && isNetworkAvailable()) {
                             rewardedRetryCount++
                             val delayMs = rewardedRetryCount * 6_000L
                             mainHandler.postDelayed({ loadRewarded() }, delayMs)
@@ -234,7 +279,7 @@ class UnityAdsManager(
     }
 
     private fun loadInterstitial() {
-        if (isDestroyed || !isInitialized || isInterstitialReady || isInterstitialLoading) return
+        if (isDestroyed || !isInitialized || isInterstitialReady || isInterstitialLoading || !isNetworkAvailable()) return
         isInterstitialLoading = true
         UnityAds.load(
             BuildConfig.UNITY_INTERSTITIAL_ID,
@@ -258,7 +303,7 @@ class UnityAdsManager(
                         if (isDestroyed) return@post
                         isInterstitialLoading = false
                         isInterstitialReady = false
-                        if (interstitialRetryCount < MAX_RETRY) {
+                        if (interstitialRetryCount < MAX_RETRY && isNetworkAvailable()) {
                             interstitialRetryCount++
                             val delayMs = interstitialRetryCount * 8_000L
                             mainHandler.postDelayed({ loadInterstitial() }, delayMs)
@@ -479,6 +524,10 @@ class UnityAdsManager(
     }
 
     fun onResume() {
+        if (!isNetworkAvailable()) {
+            updateBannerVisibility()
+            return
+        }
         if (!isInitialized) {
             initialize()
             return

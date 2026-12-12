@@ -471,7 +471,16 @@ let lastShieldSec = -1;
 let lastMagnetSec = -1;
 let lastBoostSec = -1;
 let lastSlowSec = -1;
+let lastHoverboardSec = -1;
+let lastHoverboardCount = -1;
+let lastHoverboardActive = null;
+let lastJetpackSec = -1;
+let lastTitanSec = -1;
+let lastFreezeSec = -1;
+let lastDoubleScoreSec = -1;
+let lastTimeAttackSec = -1;
 let lastMissionPct = -1;
+let lastMissionStr = "";
 
 /* =========================================================
    GAME ENGINE STATE
@@ -481,6 +490,9 @@ let freezeTimer = 0;
 let doubleScoreTimer = 0;
 let timeAttackRemaining = 90;
 let timeAttackInterval = null;
+let coinFrenzyCounter = 0;
+let coinFrenzyTimer = 0;
+let dailyOpCompletedRun = false;
 
 // Boss Battle System
 let bossActive = false;
@@ -491,6 +503,8 @@ let bossX = 0;
 let bossY = 0;
 let bossAttackTimer = 0;
 let bossProjectiles = [];
+let nextBossLevel = 3;
+let lastBossRushDist = 0;
 
 function spawnBoss(type = "mech") {
   bossActive = true;
@@ -695,8 +709,7 @@ function drawBoss() {
 
     // Armored jaw & molten plasma core
     ctx.fillStyle = "#f97316";
-    ctx.shadowColor = "#f97316";
-    ctx.shadowBlur = 14;
+    setGlow("#f97316", 14);
     ctx.beginPath();
     ctx.moveTo(bx + 4, by + 38);
     ctx.lineTo(bx + 26, by + 33);
@@ -749,8 +762,7 @@ function drawBoss() {
 
     // Glowing plasma eye core
     ctx.fillStyle = "#ef4444";
-    ctx.shadowColor = "#ef4444";
-    ctx.shadowBlur = 16;
+    setGlow("#ef4444", 16);
     ctx.beginPath();
     ctx.arc(bx + 34, by + 38, 9, 0, Math.PI * 2);
     ctx.fill();
@@ -784,15 +796,13 @@ function drawBoss() {
 
     // Glowing crimson targeting visor
     ctx.fillStyle = "#ef4444";
-    ctx.shadowColor = "#ef4444";
-    ctx.shadowBlur = 14;
+    setGlow("#ef4444", 14);
     ctx.fillRect(bx + 20, by + 25, 34, 7);
     ctx.shadowBlur = 0;
 
     // Chest reactor core
     ctx.fillStyle = "#38bdf8";
-    ctx.shadowColor = "#38bdf8";
-    ctx.shadowBlur = 10;
+    setGlow("#38bdf8", 10);
     ctx.beginPath();
     ctx.arc(bx + 41, by + 56, 7, 0, Math.PI * 2);
     ctx.fill();
@@ -885,6 +895,27 @@ function getCachedFloorGradient(biome, gY, height) {
     gradientCache.set(key, grad);
   }
   return grad;
+}
+
+function getCachedSunsetGradient(gY) {
+  const key = `sunset_${Math.round(gY)}`;
+  let grad = gradientCache.get(key);
+  if (!grad && ctx) {
+    grad = ctx.createLinearGradient(0, gY * 0.35, 0, gY);
+    grad.addColorStop(0, "rgba(244, 63, 94, 0)");
+    grad.addColorStop(1, "rgba(249, 115, 22, 0.24)");
+    gradientCache.set(key, grad);
+  }
+  return grad;
+}
+
+function setGlow(color, blur) {
+  if (perfMode === "battery") {
+    ctx.shadowBlur = 0;
+    return;
+  }
+  ctx.shadowColor = color;
+  ctx.shadowBlur = blur;
 }
 
 /* =========================================================
@@ -1415,6 +1446,15 @@ const ADSTERRA_CONFIG = {
   maxRewardWaitSeconds: 65
 };
 
+function isAppOnline() {
+  try {
+    if (UnityBridge.hasNativeBridge() && typeof window.AndroidAds.isNetworkOnline === "function") {
+      return Boolean(window.AndroidAds.isNetworkOnline());
+    }
+  } catch (_) {}
+  return typeof navigator === "undefined" || navigator.onLine !== false;
+}
+
 const AdsterraRewards = {
   activeSession: null,
   pendingNativeSession: null,
@@ -1429,18 +1469,52 @@ const AdsterraRewards = {
     return `<!DOCTYPE html><html><body style='margin:0;padding:0;overflow:hidden;background:transparent;'><script>window.onerror=function(){return true;};var atOptions={key:'${k}',format:'iframe',height:250,width:300,params:{}};<\/script><script src='${url}'><\/script></body></html>`;
   },
 
+  clearBannerSlot(containerId) {
+    const container = $(containerId);
+    if (!container) return;
+    const frameEl = container.querySelector("iframe.ad-frame");
+    if (frameEl && frameEl.getAttribute("srcdoc")) {
+      try {
+        frameEl.removeAttribute("srcdoc");
+      } catch (_) {}
+    }
+  },
+
+  clearAllScreenBanners(exceptId = "") {
+    ["loadingAdContainer", "menuAdContainer", "pauseAdContainer", "gameOverAdContainer"].forEach((id) => {
+      if (id !== exceptId) this.clearBannerSlot(id);
+    });
+  },
+
+  syncOfflineBannerVisibility() {
+    const online = isAppOnline();
+    ["loadingAdContainer", "menuAdContainer", "pauseAdContainer", "gameOverAdContainer"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.classList.toggle("ad-offline-hidden", !online);
+      if (!online) this.clearBannerSlot(id);
+    });
+  },
+
   refreshBannerSlot(containerId, minIntervalMs = 45000) {
     const container = $(containerId);
     if (!container) return;
-    const frame = container.querySelector("iframe.ad-frame");
-    if (!frame) return;
+    if (!isAppOnline()) {
+      container.classList.add("ad-offline-hidden");
+      this.clearBannerSlot(containerId);
+      return;
+    }
+    container.classList.remove("ad-offline-hidden");
+    const frameEl = container.querySelector("iframe.ad-frame");
+    if (!frameEl) return;
     const now = Date.now();
     const last = Number(this.bannerRefreshTimestamps[containerId] || 0);
-    if (last && now - last < minIntervalMs) return;
+    const hasSrc = Boolean(frameEl.getAttribute("srcdoc"));
+    if (hasSrc && last && now - last < minIntervalMs) return;
     this.bannerRefreshTimestamps[containerId] = now;
     requestAnimationFrame(() => {
       try {
-        frame.srcdoc = this.buildBannerHtml();
+        frameEl.srcdoc = this.buildBannerHtml();
       } catch (_) {}
     });
   },
@@ -1493,7 +1567,7 @@ const AdsterraRewards = {
     this.init();
     if (!session) return;
     if (gameRunning && !paused) return;
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (!isAppOnline()) {
       showAlert("Connection Required", "Connect to the internet to load the ad and claim your gift.");
       return;
     }
@@ -1643,6 +1717,13 @@ function hideAllScreens() {
   $("pauseScreen")?.classList.add("hidden");
   $("gameOverScreen")?.classList.add("hidden");
   $("levelUpBanner")?.classList.add("hidden");
+  $("hud")?.classList.add("hidden");
+  $("controls")?.classList.add("hidden");
+  $("powerups")?.classList.add("hidden");
+  $("missionBox")?.classList.add("hidden");
+  $("bossHud")?.classList.add("hidden");
+  $("chaserHud")?.classList.add("hidden");
+  $("timeAttackHud")?.classList.add("hidden");
 }
 
 function showMenu() {
@@ -1652,6 +1733,7 @@ function showMenu() {
   stopBGM();
   $("menuScreen")?.classList.remove("hidden");
   updateMenuStats();
+  AdsterraRewards.clearAllScreenBanners("menuAdContainer");
   AdsterraRewards.refreshBannerSlot("menuAdContainer");
   UnityBridge.notifyScreen("home");
 }
@@ -1681,6 +1763,9 @@ function updateDailyBadge() {
 
 function startLoading() {
   UnityBridge.notifyScreen("loading");
+  AdsterraRewards.syncOfflineBannerVisibility();
+  AdsterraRewards.refreshBannerSlot("loadingAdContainer", 0);
+
   const taglines = [
     "Run Your Way. Rule the Run.",
     "Run. Rise. Conquer.",
@@ -1714,9 +1799,9 @@ function startLoading() {
   const dotsInterval = setInterval(() => {
     dotIndex = (dotIndex + 1) % loadingDots.length;
     if (loadingTextEl) loadingTextEl.textContent = loadingDots[dotIndex];
-  }, 500);
+  }, 350);
 
-  const duration = 3000; // Exactly 3 seconds
+  const duration = 1500; // Snappy 1.5s boot online & offline
   const startTime = performance.now();
   let completed = false;
 
@@ -1726,7 +1811,7 @@ function startLoading() {
     clearInterval(dotsInterval);
     if (loadingPercentEl) loadingPercentEl.textContent = "100%";
     if (loaderFillEl) loaderFillEl.style.width = "100%";
-    if (loadingTextEl) loadingTextEl.textContent = "LOADING...";
+    if (loadingTextEl) loadingTextEl.textContent = "READY";
     showMenu();
   };
 
@@ -1748,7 +1833,7 @@ function startLoading() {
 
   requestAnimationFrame(updateLoading);
 
-  // Guaranteed completion at 3000ms even if requestAnimationFrame is throttled
+  // Guaranteed completion at duration even if requestAnimationFrame is throttled
   setTimeout(finishLoading, duration);
 }
 
@@ -1756,8 +1841,9 @@ function startLoading() {
    GAME START / RESET / RESUME / REVIVE
 ========================================================= */
 function calculateMaxLives() {
+  if (gameMode === "nohit") return 1;
   let base = 2 + (upgrades.maxLives || 1);
-  if (difficulty === "casual") base += 1;
+  if (difficulty === "casual" || gameMode === "relaxed") base += 1;
   return base;
 }
 
@@ -1770,7 +1856,7 @@ function resetGame(startStage = (typeof selectedStartBiome !== "undefined" ? sel
   lives = maxLives;
   distance = (level - 1) * 500;
   // Rebalanced gentle starting speed
-  speed = difficulty === "hardcore" ? 5.2 : (difficulty === "casual" ? 4.0 : 4.5);
+  speed = difficulty === "hardcore" ? 5.2 : (difficulty === "casual" || gameMode === "relaxed" ? 4.0 : 4.5);
   frame = 0;
 
   shieldTimer = 0;
@@ -1787,8 +1873,13 @@ function resetGame(startStage = (typeof selectedStartBiome !== "undefined" ? sel
   titanActive = false;
   titanTimer = 0;
   titanArmorCooldown = 0;
+  coinFrenzyCounter = 0;
+  coinFrenzyTimer = 0;
+  dailyOpCompletedRun = false;
   bossActive = false;
   bossProjectiles = [];
+  nextBossLevel = level + 2;
+  lastBossRushDist = distance;
   timeAttackRemaining = 90;
   if (dom.bossHud) dom.bossHud.classList.add("hidden");
   if (dom.timeAttackHud) {
@@ -1828,13 +1919,31 @@ function resetGame(startStage = (typeof selectedStartBiome !== "undefined" ? sel
   lastLives = -1;
   lastBiomeName = "";
   lastCombo = -1;
+  lastShieldSec = -1;
+  lastMagnetSec = -1;
+  lastBoostSec = -1;
+  lastSlowSec = -1;
+  lastHoverboardSec = -1;
+  lastHoverboardCount = -1;
+  lastHoverboardActive = null;
+  lastJetpackSec = -1;
+  lastTitanSec = -1;
+  lastFreezeSec = -1;
+  lastDoubleScoreSec = -1;
+  lastTimeAttackSec = -1;
+  lastMissionPct = -1;
+  lastMissionStr = "";
 
-  player.x = Math.max(50, window.innerWidth * 0.16);
+  player.lane = 1;
+  const baseAnchorX = Math.max(50, Math.min(window.innerWidth * (isLandscape ? 0.14 : 0.18), 220));
+  player.targetX = baseAnchorX;
+  player.x = baseAnchorX;
   player.y = groundY - player.height;
   player.velocityY = 0;
   player.jumping = false;
   player.sliding = false;
   player.gliding = false;
+  player.onPlatform = null;
   player.animation = 0;
 
   dayTime = 0;
@@ -1865,9 +1974,17 @@ function resetGame(startStage = (typeof selectedStartBiome !== "undefined" ? sel
     addFloatingText("AUTO-MAGNET ONLINE", player.x, player.y - 35, "#00f0ff");
   }
 
+  if (gameMode === "nohit") {
+    addFloatingText("NO-HIT PROTOCOL (3X SCORE)", player.x, player.y - 52, "#ef4444");
+  } else if (gameMode === "coinrush") {
+    addFloatingText("CREDIT RUSH FRENZY!", player.x, player.y - 52, "#fbbf24");
+  } else if (gameMode === "dailychallenge") {
+    addFloatingText("DAILY OP: REACH 500M (+500 CR)", player.x, player.y - 52, "#a855f7");
+  }
+
   // Headstart upgrade perk!
   if (upgrades.headstart) {
-    distance = 250;
+    distance = Math.max(distance, 250);
     score = 300;
     coins = 35;
     shieldTimer = 240;
@@ -1880,6 +1997,7 @@ let lastFrameTime = performance.now();
 function startGame() {
   clearTimeout(gameOverInterstitialTimer);
   AdsterraRewards.close(false);
+  AdsterraRewards.clearAllScreenBanners();
   initAudio();
   resetGame();
 
@@ -1893,6 +2011,8 @@ function startGame() {
   $("controls")?.classList.remove("hidden");
   $("powerups")?.classList.remove("hidden");
   $("missionBox")?.classList.remove("hidden");
+  if (gameMode === "timeattack") dom.timeAttackHud?.classList.remove("hidden");
+  if (chaserActive) dom.chaserHud?.classList.remove("hidden");
 
   UnityBridge.notifyScreen("gameplay");
 
@@ -1920,6 +2040,7 @@ function resumeGame() {
   paused = false;
   lastFrameTime = performance.now();
   $("pauseScreen")?.classList.add("hidden");
+  AdsterraRewards.clearBannerSlot("pauseAdContainer");
   UnityBridge.notifyScreen("gameplay");
 }
 
@@ -2765,8 +2886,7 @@ function drawPet() {
 
   // Illuminated tactical optic visor
   ctx.fillStyle = palette.glow;
-  ctx.shadowColor = palette.glow;
-  ctx.shadowBlur = 8;
+  setGlow(palette.glow, 8);
   ctx.fillRect(3, -3, 8, 3);
   ctx.shadowBlur = 0;
 
@@ -2822,8 +2942,7 @@ function drawChaserMonster() {
   ctx.fillStyle = "#020617";
   ctx.fillRect(chaserX + 26, chaserY, 28, 20);
   ctx.fillStyle = "#ef4444";
-  ctx.shadowColor = "#ef4444";
-  ctx.shadowBlur = 12;
+  setGlow("#ef4444", 12);
   ctx.fillRect(chaserX + 38, chaserY + 6, 15, 5);
   ctx.shadowBlur = 0;
 
@@ -2923,8 +3042,19 @@ function update(ts = 1.0) {
   const baseScoreRate = Math.floor(speed / 4);
   const boostScoreBonus = boostTimer > 0 && upgrades.boost >= 4 ? 2 : 1;
   const hardScoreBonus = difficulty === "hardcore" ? 1.5 : 1;
+  const modeScoreBonus = gameMode === "nohit" ? 3 : (gameMode === "coinrush" ? 1.5 : 1);
   const dblScoreBonus = doubleScoreTimer > 0 ? 2 : 1;
-  score += Math.floor(baseScoreRate * boostScoreBonus * comboMultiplier * hardScoreBonus * dblScoreBonus * ts);
+  score += Math.floor(baseScoreRate * boostScoreBonus * comboMultiplier * hardScoreBonus * modeScoreBonus * dblScoreBonus * ts);
+
+  // Daily Operation Bounty: reaching 500m in Daily Operation awards +500 CR once per day (or run bounty)
+  if (gameMode === "dailychallenge" && !dailyOpCompletedRun && distance >= 500) {
+    dailyOpCompletedRun = true;
+    totalCoins += 500;
+    localStorage.setItem("asbilyTotalCoins", totalCoins);
+    soundLevelUp();
+    addFloatingText("DAILY OP COMPLETE! +500 CR", player.x, player.y - 45, "#a855f7");
+    showAlert("Daily Operation Complete!", "500m tactical objective cleared! Awarded +500 Credits!");
+  }
 
   // Combo decay
   if (comboTimer > 0) {
@@ -2979,12 +3109,13 @@ function update(ts = 1.0) {
 
   // CYBER BOT: Built-in Auto Magnetic Coin Attraction
   if (currentChar === "cyber" && coinsObjects.length > 0) {
+    const pullFactor = Math.min(1, 0.22 * ts);
     for (let c of coinsObjects) {
       const cdx = (player.x + player.width / 2) - c.x;
       const cdy = (player.y + player.height / 2) - c.y;
       if (Math.hypot(cdx, cdy) < 165 && !c.collected) {
-        c.x += cdx * 0.22;
-        c.y += cdy * 0.22;
+        c.x += cdx * pullFactor;
+        c.y += cdy * pullFactor;
       }
     }
   }
@@ -2992,13 +3123,14 @@ function update(ts = 1.0) {
   // INTERCEPTOR DRONE: Automatic Tractor Beam Coin Harvester
   droneTargetCoin = null;
   if (currentPet === "drone" && coinsObjects.length > 0) {
+    const dronePull = Math.min(1, 0.24 * ts);
     for (let c of coinsObjects) {
       const cdx = (player.x + player.width / 2) - c.x;
       const cdy = (player.y + player.height / 2) - c.y;
       if (Math.hypot(cdx, cdy) < 250 && !c.collected) {
         droneTargetCoin = c;
-        c.x += cdx * 0.24;
-        c.y += cdy * 0.24;
+        c.x += cdx * dronePull;
+        c.y += cdy * dronePull;
         if (frame % 4 === 0) createParticles(c.x, c.y, 1, "#38bdf8");
         break;
       }
@@ -3032,8 +3164,20 @@ function update(ts = 1.0) {
   if (dragonCooldown > 0) dragonCooldown -= ts;
   if (dragonBlastTimer > 0) dragonBlastTimer -= ts;
 
-  // CHASER MONSTER / BOSS RUSH SYSTEM
-  if (!chaserActive && distance >= 480 && (distance - lastChaserSpawnDist >= 650 || gameMode === "bossrush")) {
+  // BOSS BATTLE TRIGGER (Milestone levels or Boss Rush)
+  const bossCycle = ["mech", "dragon", "alien"];
+  if (!bossActive && !chaserActive) {
+    if (gameMode === "bossrush" && distance - lastBossRushDist >= 320 && distance >= 180) {
+      lastBossRushDist = distance;
+      spawnBoss(bossCycle[Math.floor(distance / 320) % bossCycle.length]);
+    } else if (level >= nextBossLevel) {
+      nextBossLevel = level + 3;
+      spawnBoss(bossCycle[(level - 1) % bossCycle.length]);
+    }
+  }
+
+  // CHASER MONSTER / PURSUIT SYSTEM
+  if (!chaserActive && !bossActive && distance >= 480 && (distance - lastChaserSpawnDist >= 650 || gameMode === "bossrush")) {
     chaserActive = true;
     chaserDistance = 180;
     chaserRunDist = 0;
@@ -3122,8 +3266,13 @@ function update(ts = 1.0) {
     const obsSpeed = freezeTimer > 0 ? Math.max(2.8, speed * 0.80) : speed;
     obstacle.x -= obsSpeed * ts;
 
-    if (obstacle.x + obstacle.width < player.x - 10) {
-      obstacle.passed = true;
+    // Track near-miss proximity while obstacle is crossing player's X window
+    if (!obstacle.nearMissAwarded && obstacle.x < player.x + player.width + 12 && obstacle.x + obstacle.width > player.x - 12) {
+      const gapY = Math.min(
+        Math.abs((player.y + player.height) - obstacle.y),
+        Math.abs(player.y - (obstacle.y + obstacle.height))
+      );
+      if (gapY < 32) obstacle.wasNearMiss = true;
     }
 
     // PLATFORM LANDING: If obstacle is elevated/hanging, landing on TOP treats it as a solid platform!
@@ -3263,8 +3412,8 @@ function update(ts = 1.0) {
       obstacles.splice(i, 1);
       comboMultiplier = 1;
 
-      // Auto-Revive Phoenix perk
-      if (lives <= 0 && (upgrades.autoRevive || currentChar === "phoenix") && !hasRevivedThisRun) {
+      // Auto-Revive Phoenix perk (disabled in strict No-Hit Protocol)
+      if (lives <= 0 && gameMode !== "nohit" && (upgrades.autoRevive || currentChar === "phoenix" || currentPet === "phoenix") && !hasRevivedThisRun) {
         hasRevivedThisRun = true;
         lives = 2;
         shieldTimer = 240;
@@ -3284,7 +3433,20 @@ function update(ts = 1.0) {
       obstacle.passed = true;
       cleanDodgeStreak++;
 
-      if (cleanDodgeStreak % 8 === 0) {
+      // Near-Miss Reflector upgrade
+      if (obstacle.wasNearMiss && !obstacle.nearMissAwarded) {
+        obstacle.nearMissAwarded = true;
+        const nmLevel = upgrades.nearMissCharge || 1;
+        const nmBonus = 50 * nmLevel;
+        score += nmBonus;
+        if (nmLevel >= 2 || shieldTimer > 0) {
+          shieldTimer = Math.min(600, shieldTimer + 45 * nmLevel);
+          shieldHitsRemaining = Math.max(shieldHitsRemaining, upgrades.shield >= 4 ? 2 : 1);
+        }
+        addFloatingText(`NEAR-MISS +${nmBonus}`, player.x, player.y - 42, "#38bdf8");
+      }
+
+      if (cleanDodgeStreak % 8 === 0 && gameMode !== "nohit") {
         if (lives < maxLives) {
           lives++;
           soundHeart();
@@ -3307,7 +3469,7 @@ function update(ts = 1.0) {
   // Ambient passive coin vacuum even without magnet powerup!
   const passiveReach = 50 + (upgrades.passiveVacuum - 1) * 45;
   const baseReach = magnetTimer > 0 ? (220 + (upgrades.magnet - 1) * 70) : passiveReach;
-  const magnetReach = baseReach * (currentChar === "cybergirl" ? 1.6 : 1.0);
+  const magnetReach = baseReach * (currentChar === "cyber" ? 1.6 : 1.0);
 
   for (let i = coinsObjects.length - 1; i >= 0; i--) {
     const coin = coinsObjects[i];
@@ -3317,7 +3479,7 @@ function update(ts = 1.0) {
     const d = Math.sqrt(dx * dx + dy * dy);
 
     if (d < magnetReach) {
-      const pullSpeed = (magnetTimer > 0 ? (0.09 + (upgrades.magnet - 1) * 0.02) : 0.05) * ts;
+      const pullSpeed = Math.min(1, (magnetTimer > 0 ? (0.09 + (upgrades.magnet - 1) * 0.02) : 0.05) * ts);
       coin.x += dx * pullSpeed;
       coin.y += dy * pullSpeed;
     }
@@ -3331,11 +3493,24 @@ function update(ts = 1.0) {
       if (currentChar === "golden") coinVal += 1;
       if (currentChar === "dino") coinVal += 1;
       if (difficulty === "hardcore") coinVal *= 2;
+      if (gameMode === "coinrush") coinVal += 1;
 
       coins += coinVal;
       score += 25 * coinVal * comboMultiplier;
 
-      const maxComboAllowed = 5 + (upgrades.comboLegend - 1) * 2; // Up to 10x with Combo Master!
+      // Credit Rush Protocol (coinFrenzy) & Dino double frenzy
+      if (upgrades.coinFrenzy || currentChar === "dino") {
+        coinFrenzyCounter += coinVal;
+        const threshold = currentChar === "dino" ? 25 : 40;
+        if (coinFrenzyCounter >= threshold) {
+          coinFrenzyCounter = 0;
+          coinFrenzyTimer = 300; // 5-second golden coin shower
+          addFloatingText("CREDIT RUSH SHOWER!", player.x, player.y - 45, "#ffd700");
+          soundLevelUp();
+        }
+      }
+
+      const maxComboAllowed = 5 + (upgrades.comboLegend - 1) * 2; // Up to 11x/12x with Combo Master!
       comboMultiplier = Math.min(maxComboAllowed, comboMultiplier + 1);
       comboTimer = 140 + (upgrades.comboLegend - 1) * 40;
 
@@ -3357,7 +3532,7 @@ function update(ts = 1.0) {
 
     const rect = { x: heart.x - 12, y: heart.y - 12, width: heart.size, height: heart.size };
     if (rectangleCollision(playerRect, rect)) {
-      if (lives < maxLives) {
+      if (gameMode !== "nohit" && lives < maxLives) {
         lives++;
         addFloatingText("+1 VITAL RESTORED", player.x, player.y - 30, "#ef4444");
       } else {
@@ -3384,7 +3559,7 @@ function update(ts = 1.0) {
     const rect = { x: box.x, y: box.y, width: box.size, height: box.size };
     if (rectangleCollision(playerRect, rect)) {
       const luck = Math.random();
-      if (luck < 0.35 && lives < maxLives) {
+      if (luck < 0.35 && gameMode !== "nohit" && lives < maxLives) {
         lives++;
         addFloatingText("CRATE: +1 VITAL", player.x, player.y - 30, "#ef4444");
         soundHeart();
@@ -3431,27 +3606,53 @@ function update(ts = 1.0) {
   /* TIMERS */
   if (shieldTimer > 0) shieldTimer -= ts;
   if (magnetTimer > 0) magnetTimer -= ts;
+  if (coinFrenzyTimer > 0) {
+    coinFrenzyTimer -= ts;
+    if (frame % 10 === 0 && coinsObjects.length < 45) {
+      coinsObjects.push({
+        x: window.innerWidth + 40,
+        y: groundY - 65 - Math.sin(frame * 0.25) * 40 - Math.random() * 45,
+        radius: 10,
+        collected: false
+      });
+    }
+  }
 
   /* SPAWNING PACING */
-  const spawnObstacleRate = Math.max(50, 96 - level * 3);
+  const baseObsRate = Math.max(50, 96 - level * 3);
+  const spawnObstacleRate = gameMode === "relaxed" ? Math.round(baseObsRate * 1.25) : baseObsRate;
   if (frame % spawnObstacleRate === 0) {
     createObstacle();
   }
 
-  if (frame % 52 === 0) {
+  const coinSpawnMod = gameMode === "coinrush" ? 28 : 52;
+  if (frame % coinSpawnMod === 0) {
     createCoin();
+    if (gameMode === "coinrush" && coinsObjects.length < 40) {
+      coinsObjects.push({
+        x: window.innerWidth + 72,
+        y: groundY - 75 - Math.random() * 120,
+        radius: 10,
+        collected: false
+      });
+    }
   }
 
-  if (frame % 600 === 0) {
+  const pUpMod = gameMode === "coinrush" ? 420 : 600;
+  if (frame % pUpMod === 0) {
     createPowerup();
   }
 
-  const heartSpawnRate = lives <= 1 ? 550 : 850;
-  if (frame % heartSpawnRate === 0 && Math.random() > 0.3) {
+  const radarLvl = upgrades.luckyRadar || 1;
+  const puppyBoost = currentPet === "puppy" ? 0.72 : 1.0;
+  const baseHeartRate = lives <= 1 ? 550 : 850;
+  const heartSpawnRate = Math.max(260, Math.round((baseHeartRate - (radarLvl - 1) * 110) * puppyBoost));
+  if (gameMode !== "nohit" && frame % heartSpawnRate === 0 && Math.random() > 0.25) {
     createHeart();
   }
 
-  if (frame % 950 === 0) {
+  const mysterySpawnRate = Math.max(380, Math.round((950 - (radarLvl - 1) * 160) * puppyBoost));
+  if (frame % mysterySpawnRate === 0) {
     createMysteryBox();
   }
 
@@ -3571,36 +3772,60 @@ function updateUI(force = false) {
   }
 
   const hbSec = Math.ceil(Math.max(0, hoverboardTimer) / 60);
-  dom.hoverboardPower?.classList.toggle("hidden", hbSec <= 0);
-  if (dom.hoverboardTimer) dom.hoverboardTimer.textContent = hbSec;
+  if (force || hbSec !== lastHoverboardSec) {
+    dom.hoverboardPower?.classList.toggle("hidden", hbSec <= 0);
+    if (dom.hoverboardTimer) dom.hoverboardTimer.textContent = hbSec;
+    lastHoverboardSec = hbSec;
+  }
 
   const jpSec = Math.ceil(Math.max(0, jetpackTimer) / 60);
-  dom.jetpackPower?.classList.toggle("hidden", jpSec <= 0);
-  if (dom.jetpackTimer) dom.jetpackTimer.textContent = jpSec;
+  if (force || jpSec !== lastJetpackSec) {
+    dom.jetpackPower?.classList.toggle("hidden", jpSec <= 0);
+    if (dom.jetpackTimer) dom.jetpackTimer.textContent = jpSec;
+    lastJetpackSec = jpSec;
+  }
 
   const ttSec = Math.ceil(Math.max(0, titanTimer) / 60);
-  dom.titanPower?.classList.toggle("hidden", ttSec <= 0);
-  if (dom.titanTimer) dom.titanTimer.textContent = ttSec;
+  if (force || ttSec !== lastTitanSec) {
+    dom.titanPower?.classList.toggle("hidden", ttSec <= 0);
+    if (dom.titanTimer) dom.titanTimer.textContent = ttSec;
+    lastTitanSec = ttSec;
+  }
 
   const frzSec = Math.ceil(Math.max(0, freezeTimer) / 60);
-  dom.freezePower?.classList.toggle("hidden", frzSec <= 0);
-  if (dom.freezeTimer) dom.freezeTimer.textContent = frzSec;
+  if (force || frzSec !== lastFreezeSec) {
+    dom.freezePower?.classList.toggle("hidden", frzSec <= 0);
+    if (dom.freezeTimer) dom.freezeTimer.textContent = frzSec;
+    lastFreezeSec = frzSec;
+  }
 
   const dblSec = Math.ceil(Math.max(0, doubleScoreTimer) / 60);
-  dom.doubleScorePower?.classList.toggle("hidden", dblSec <= 0);
-  if (dom.doubleScoreTimer) dom.doubleScoreTimer.textContent = dblSec;
+  if (force || dblSec !== lastDoubleScoreSec) {
+    dom.doubleScorePower?.classList.toggle("hidden", dblSec <= 0);
+    if (dom.doubleScoreTimer) dom.doubleScoreTimer.textContent = dblSec;
+    lastDoubleScoreSec = dblSec;
+  }
 
   if (gameMode === "timeattack") {
-    dom.timeAttackHud?.classList.remove("hidden");
-    if (dom.timeAttackSec) dom.timeAttackSec.textContent = Math.max(0, Math.ceil(timeAttackRemaining)) + "s";
-  } else {
+    const taSec = Math.max(0, Math.ceil(timeAttackRemaining));
+    if (force || taSec !== lastTimeAttackSec) {
+      dom.timeAttackHud?.classList.remove("hidden");
+      if (dom.timeAttackSec) dom.timeAttackSec.textContent = taSec + "s";
+      lastTimeAttackSec = taSec;
+    }
+  } else if (force || lastTimeAttackSec !== -999) {
     dom.timeAttackHud?.classList.add("hidden");
+    lastTimeAttackSec = -999;
   }
 
   if (dom.hudHoverboardBtn) {
-    dom.hudHoverboardBtn.classList.toggle("active", hoverboardActive);
-    if (dom.hudHoverboardCount) {
+    if (force || lastHoverboardActive !== hoverboardActive) {
+      dom.hudHoverboardBtn.classList.toggle("active", hoverboardActive);
+      lastHoverboardActive = hoverboardActive;
+    }
+    if ((force || lastHoverboardCount !== hoverboardCount) && dom.hudHoverboardCount) {
       dom.hudHoverboardCount.textContent = String(hoverboardCount);
+      lastHoverboardCount = hoverboardCount;
     }
   }
 
@@ -3626,12 +3851,14 @@ function updateUI(force = false) {
       else if (currentMission.type === "level") currentVal = level;
       else if (currentMission.type === "combo") currentVal = comboMultiplier;
 
-      if (dom.missionText) {
-        dom.missionText.textContent = `${currentMission.desc} (${Math.min(currentVal, currentMission.target)}/${currentMission.target}) • +${currentMission.reward} CR`;
+      const missionDisplay = `${currentMission.desc} (${Math.min(currentVal, currentMission.target)}/${currentMission.target}) • +${currentMission.reward} CR`;
+      if ((force || missionDisplay !== lastMissionStr) && dom.missionText) {
+        dom.missionText.textContent = missionDisplay;
+        lastMissionStr = missionDisplay;
       }
 
       const pct = Math.floor(Math.min(100, (currentVal / currentMission.target) * 100));
-      if (pct !== lastMissionPct && dom.missionProgress) {
+      if ((force || pct !== lastMissionPct) && dom.missionProgress) {
         dom.missionProgress.style.width = pct + "%";
         lastMissionPct = pct;
       }
@@ -3663,10 +3890,7 @@ function drawBackground() {
     ctx.fillStyle = "rgba(4, 9, 24, 0.42)";
     ctx.fillRect(0, 0, width, gY);
   } else if (isSunset && theme !== "space" && theme !== "volcano") {
-    const sunsetHaze = ctx.createLinearGradient(0, gY * 0.35, 0, gY);
-    sunsetHaze.addColorStop(0, "rgba(244, 63, 94, 0)");
-    sunsetHaze.addColorStop(1, "rgba(249, 115, 22, 0.24)");
-    ctx.fillStyle = sunsetHaze;
+    ctx.fillStyle = getCachedSunsetGradient(gY);
     ctx.fillRect(0, 0, width, gY);
   }
 
@@ -4424,8 +4648,7 @@ function drawPlayer() {
     hbGrad.addColorStop(0.5, "#34d399");
     hbGrad.addColorStop(1, "#047857");
     ctx.fillStyle = hbGrad;
-    ctx.shadowColor = "#10b981";
-    ctx.shadowBlur = 12;
+    setGlow("#10b981", 12);
     ctx.beginPath();
     ctx.moveTo(x - 16, boardY + 2);
     ctx.lineTo(x - 8, boardY);
@@ -4473,8 +4696,7 @@ function drawPlayer() {
   if (titanActive) {
     ctx.strokeStyle = "rgba(168, 85, 247, 0.85)";
     ctx.lineWidth = 3.5;
-    ctx.shadowColor = "#a855f7";
-    ctx.shadowBlur = 16;
+    setGlow("#a855f7", 16);
     ctx.beginPath();
     ctx.arc(cx, y + player.height / 2, 42 + Math.sin(frame * 0.2) * 4, 0, Math.PI * 2);
     ctx.stroke();
@@ -4588,9 +4810,9 @@ function drawPlayer() {
   ctx.fillStyle = skin.trim;
   ctx.fillRect(x + 9 + lean * 0.6, torsoTop + 5, player.width - 18, 4);
   ctx.fillStyle = skin.visor;
-  ctx.shadowColor = skin.visor;
-  ctx.shadowBlur = 7;
+  setGlow(skin.visor, 7);
   ctx.beginPath();
+  ctx.moveTo(cx + lean * 0.5 + 3, torsoTop + 13);
   ctx.arc(cx + lean * 0.5 + 3, torsoTop + 13, 2.8, 0, Math.PI * 2);
   ctx.fill();
   ctx.shadowBlur = 0;
@@ -4619,8 +4841,7 @@ function drawPlayer() {
 
   // Illuminated Tactical Visor Slit (No cartoon dot eyes)
   ctx.fillStyle = skin.visor;
-  ctx.shadowColor = skin.visor;
-  ctx.shadowBlur = 8;
+  setGlow(skin.visor, 8);
   ctx.beginPath();
   ctx.moveTo(headX - 1, headY - 5);
   ctx.lineTo(headX + 13, headY - 4);
@@ -4755,8 +4976,7 @@ function drawPlayer() {
   if (shieldTimer > 0) {
     const shieldCol = upgrades.shield >= 4 ? "#38bdf8" : "#0ea5e9";
     ctx.strokeStyle = shieldCol;
-    ctx.shadowColor = shieldCol;
-    ctx.shadowBlur = 12;
+    setGlow(shieldCol, 12);
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(cx, y + player.height / 2, 38, 0, Math.PI * 2);
@@ -4846,8 +5066,7 @@ function drawObstacles() {
       // Scanner optic lens
       const lensCol = currentBiome.theme === "matrix" ? "#34d399" : (currentBiome.theme === "volcano" ? "#fbbf24" : "#ef4444");
       ctx.fillStyle = lensCol;
-      ctx.shadowColor = lensCol;
-      ctx.shadowBlur = 8;
+      setGlow(lensCol, 8);
       ctx.beginPath();
       ctx.arc(obstacle.x + 12, dcy, 4.5, 0, Math.PI * 2);
       ctx.fill();
@@ -4876,8 +5095,7 @@ function drawObstacles() {
 
       // Glowing laser warning bar
       ctx.fillStyle = "#ef4444";
-      ctx.shadowColor = "#ef4444";
-      ctx.shadowBlur = 6;
+      setGlow("#ef4444", 6);
       ctx.fillRect(obstacle.x + 4, obstacle.y + 6, obstacle.width - 8, 4);
       ctx.shadowBlur = 0;
 
@@ -4935,8 +5153,7 @@ function drawHearts() {
 
     // Hexagonal Vital Core module
     ctx.fillStyle = "#dc2626";
-    ctx.shadowColor = "#ef4444";
-    ctx.shadowBlur = 10;
+    setGlow("#ef4444", 10);
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
       const a = (Math.PI / 3) * i - Math.PI / 6;
@@ -4989,8 +5206,7 @@ function drawMysteryBoxes() {
 
     // Glowing Energy Lock Core
     ctx.fillStyle = "#38bdf8";
-    ctx.shadowColor = "#38bdf8";
-    ctx.shadowBlur = 8;
+    setGlow("#38bdf8", 8);
     ctx.beginPath();
     ctx.moveTo(cx, cy - 5);
     ctx.lineTo(cx + 5, cy);
@@ -5026,8 +5242,7 @@ function drawPowerups() {
 
     // Dark tactical housing with glowing rim
     ctx.fillStyle = "#0f172a";
-    ctx.shadowColor = accent;
-    ctx.shadowBlur = 10;
+    setGlow(accent, 10);
     ctx.beginPath();
     ctx.roundRect ? ctx.roundRect(p.x, p.y, s, s, 6) : ctx.rect(p.x, p.y, s, s);
     ctx.fill();
@@ -6642,36 +6857,428 @@ function showProfile() {
 /* =========================================================
    SETTINGS & OPTIONS
 ========================================================= */
+const OFFICIAL_APP_INFO = {
+  name: "Asbily Runner",
+  shortBrand: "Runner by Asbily",
+  packageName: "com.asbily.runner",
+  version: "1.0.0",
+  appStoreUrl: "https://appstore.asbily.com/apps/com.asbily.runner",
+  websiteUrl: "https://apps.asbily.com/runner",
+  updateUrl: "https://apps.asbily.com/runner/updates.json",
+  developer: "Asbily"
+};
+
+function getOfficialAppVersion() {
+  try {
+    if (UnityBridge.hasNativeBridge() && typeof window.AndroidAds.getAppVersion === "function") {
+      return window.AndroidAds.getAppVersion() || OFFICIAL_APP_INFO.version;
+    }
+  } catch (_) {}
+  return OFFICIAL_APP_INFO.version;
+}
+
+function openOfficialUrl(url) {
+  try {
+    if (UnityBridge.hasNativeBridge() && typeof window.AndroidAds.openExternalUrl === "function") {
+      window.AndroidAds.openExternalUrl(url);
+      return;
+    }
+  } catch (_) {}
+  const a = document.createElement("a");
+  a.href = url;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function shareOfficialApp() {
+  const isBn = gameLanguage === "bn";
+  const shareTitle = OFFICIAL_APP_INFO.name;
+  const shareText = isBn
+    ? `${OFFICIAL_APP_INFO.name} খেলুন!\nঅফিসিয়াল ওয়েবসাইট: ${OFFICIAL_APP_INFO.websiteUrl}\nAsbily App Store: ${OFFICIAL_APP_INFO.appStoreUrl}`
+    : `Play ${OFFICIAL_APP_INFO.name}!\nOfficial Website: ${OFFICIAL_APP_INFO.websiteUrl}\nAsbily App Store: ${OFFICIAL_APP_INFO.appStoreUrl}`;
+
+  try {
+    if (UnityBridge.hasNativeBridge() && typeof window.AndroidAds.shareApp === "function") {
+      window.AndroidAds.shareApp(shareTitle, shareText);
+      return;
+    }
+  } catch (_) {}
+
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    try {
+      await navigator.share({
+        title: shareTitle,
+        text: shareText,
+        url: OFFICIAL_APP_INFO.appStoreUrl
+      });
+      return;
+    } catch (_) {}
+  }
+
+  if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      showAlert("Share App", isBn ? "অ্যাপের লিংক কপি হয়েছে!" : "App links copied to clipboard!");
+      return;
+    } catch (_) {}
+  }
+
+  showAlert("Share App", OFFICIAL_APP_INFO.appStoreUrl);
+}
+
+function showHelpAndGuide() {
+  const isBn = gameLanguage === "bn";
+  const html = `
+    <div class="official-about-list">
+      <div class="modal-row">
+        <strong>${isBn ? "গেম কন্ট্রোল (Controls)" : "Game Controls"}</strong>
+        <small>${isBn ? "লাফ দিতে উপরে সোয়াইপ বা Jump বাটন, স্লাইড করতে নিচে সোয়াইপ বা Slide বাটন চাপুন। কীবোর্ডে W / ↑ / Space দিয়ে Jump এবং S / ↓ দিয়ে Slide।" : "Swipe up or tap Jump to leap; swipe down or tap Slide to duck. Keyboard: W / ↑ / Space to Jump, S / ↓ to Slide."}</small>
+      </div>
+      <div class="modal-row">
+        <strong>${isBn ? "কয়েন ও আপগ্রেড" : "Credits & Upgrades"}</strong>
+        <small>${isBn ? "গেম খেলে কয়েন সংগ্রহ করুন এবং Upgrades, Runners ও Companion Drones আনলক করুন। এক্সক্লুসিভ আইটেম ও রিভাইভ Watch Ad দিয়ে পাওয়া যাবে।" : "Collect credits during runs to unlock Upgrades, Runners & Companion Drones. Exclusive items and revives are unlocked via Watch Ad."}</small>
+      </div>
+      <div class="modal-row">
+        <strong>${isBn ? "অফিসিয়াল ওয়েবসাইট ও সাপোর্ট" : "Official Website & Support"}</strong>
+        <small>${OFFICIAL_APP_INFO.websiteUrl}</small>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button id="helpWebsiteBtn" class="upgrade-btn" style="flex:1; padding:10px;">${isBn ? "ওয়েবসাইট খুলুন" : "Visit Website"}</button>
+      <button id="helpBackBtn" class="small-btn" style="padding:10px 14px;">${isBn ? "ফিরে যান" : "Back"}</button>
+    </div>
+  `;
+  openModal(isBn ? "সহায়তা ও গাইড" : "Help & Guide", html);
+  $("helpWebsiteBtn")?.addEventListener("click", () => {
+    soundClick();
+    openOfficialUrl(OFFICIAL_APP_INFO.websiteUrl);
+  });
+  $("helpBackBtn")?.addEventListener("click", () => {
+    soundClick();
+    showSettings();
+  });
+}
+
+function showAboutOfficial() {
+  const isBn = gameLanguage === "bn";
+  const ver = getOfficialAppVersion();
+  const html = `
+    <div class="official-about-list">
+      <div class="official-about-row">
+        <span>${isBn ? "অ্যাপের নাম" : "Application"}</span>
+        <strong>${OFFICIAL_APP_INFO.name}</strong>
+      </div>
+      <div class="official-about-row">
+        <span>${isBn ? "ভার্সন" : "Version"}</span>
+        <strong>${ver}</strong>
+      </div>
+      <div class="official-about-row">
+        <span>${isBn ? "প্যাকেজ আইডি" : "Package ID"}</span>
+        <strong>${OFFICIAL_APP_INFO.packageName}</strong>
+      </div>
+      <div class="official-about-row">
+        <span>${isBn ? "ডেভেলপার" : "Developer"}</span>
+        <strong>${OFFICIAL_APP_INFO.developer}</strong>
+      </div>
+      <div class="official-about-row">
+        <span>${isBn ? "অফিসিয়াল ওয়েবসাইট" : "Website"}</span>
+        <strong>apps.asbily.com/runner</strong>
+      </div>
+      <div class="official-about-row">
+        <span>${isBn ? "অ্যাপ স্টোর" : "Store"}</span>
+        <strong>Asbily App Store</strong>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button id="aboutStoreBtn" class="upgrade-btn" style="flex:1; padding:10px;">Asbily App Store</button>
+      <button id="aboutBackBtn" class="small-btn" style="padding:10px 14px;">${isBn ? "ফিরে যান" : "Back"}</button>
+    </div>
+  `;
+  openModal(isBn ? "অ্যাপ সম্পর্কে (About)" : "About Asbily Runner", html);
+  $("aboutStoreBtn")?.addEventListener("click", () => {
+    soundClick();
+    openOfficialUrl(OFFICIAL_APP_INFO.appStoreUrl);
+  });
+  $("aboutBackBtn")?.addEventListener("click", () => {
+    soundClick();
+    showSettings();
+  });
+}
+
+let updateCheckState = ""; // "", "checking", "latest", "available", "failed"
+let latestUpdateInfo = null;
+
+function compareSemver(remoteVer, localVer) {
+  const a = String(remoteVer || "0").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+  const b = String(localVer || "0").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const x = a[i] || 0;
+    const y = b[i] || 0;
+    if (x > y) return 1;
+    if (x < y) return -1;
+  }
+  return 0;
+}
+
+function showUpdateAvailableModal(info) {
+  const isBn = gameLanguage === "bn";
+  const remoteVer = info?.latestVersion || info?.version || getOfficialAppVersion();
+  const targetUrl = info?.downloadUrl || info?.storeUrl || OFFICIAL_APP_INFO.appStoreUrl;
+  const notes = info?.releaseNotes || (isBn ? "নতুন ভার্সন পাওয়া গেছে!" : "A new version of Asbily Runner is ready.");
+  const html = `
+    <div class="official-about-list">
+      <div class="official-about-row">
+        <span>${isBn ? "বর্তমান ভার্সন" : "Current Version"}</span>
+        <strong>${getOfficialAppVersion()}</strong>
+      </div>
+      <div class="official-about-row">
+        <span>${isBn ? "নতুন ভার্সন" : "Latest Version"}</span>
+        <strong style="color:#0f8a3c;">${remoteVer}</strong>
+      </div>
+      <div class="modal-row">
+        <strong>${isBn ? "নতুন কী থাকছে" : "What's New"}</strong>
+        <small>${notes}</small>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button id="updateDownloadBtn" class="upgrade-btn" style="flex:1; padding:10px;">${isBn ? "আপডেট করুন (App Store)" : "Update Now"}</button>
+      <button id="updateBackBtn" class="small-btn" style="padding:10px 14px;">${isBn ? "পরে" : "Later"}</button>
+    </div>
+  `;
+  openModal(isBn ? "নতুন আপডেট পাওয়া গেছে" : "Update Available", html);
+  $("updateDownloadBtn")?.addEventListener("click", () => {
+    soundClick();
+    openOfficialUrl(targetUrl);
+  });
+  $("updateBackBtn")?.addEventListener("click", () => {
+    soundClick();
+    showSettings();
+  });
+}
+
+function applyUpdateManifestResult(ok, rawJson) {
+  const isBn = gameLanguage === "bn";
+  const subEl = $("updateCheckSubtitle");
+  const localVer = getOfficialAppVersion();
+
+  if (!ok || !rawJson) {
+    updateCheckState = "failed";
+    if (subEl) subEl.textContent = isBn ? `ভার্সন ${localVer} · যাচাই ব্যর্থ, আবার চেষ্টা করুন` : `Version ${localVer} · Check failed, tap to retry`;
+    showAlert(isBn ? "আপডেট যাচাই" : "Check for Updates", isBn ? "আপডেট চেক করা যায়নি — ইন্টারনেট যাচাই করুন বা Asbily App Store দেখুন।" : "Could not reach apps.asbily.com/runner/updates.json. Tap to retry.");
+    return;
+  }
+
+  let data = null;
+  try {
+    data = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
+  } catch (_) {
+    data = null;
+  }
+
+  const remoteVer = data?.latestVersion || data?.version || "";
+  if (!data || !remoteVer) {
+    updateCheckState = "failed";
+    if (subEl) subEl.textContent = isBn ? `ভার্সন ${localVer} · যাচাই ব্যর্থ, আবার চেষ্টা করুন` : `Version ${localVer} · Check failed, tap to retry`;
+    return;
+  }
+
+  latestUpdateInfo = data;
+  if (compareSemver(remoteVer, localVer) > 0) {
+    updateCheckState = "available";
+    if (subEl) subEl.textContent = isBn ? `নতুন ভার্সন ${remoteVer} পাওয়া গেছে · আপডেট করুন` : `Update available: v${remoteVer} · Tap to update`;
+    showUpdateAvailableModal(data);
+  } else {
+    updateCheckState = "latest";
+    if (subEl) subEl.textContent = isBn ? `ভার্সন ${localVer} · সর্বশেষ ভার্সন চলছে` : `Version ${localVer} · Up to date`;
+    showAlert(isBn ? "আপডেট যাচাই" : "Check for Updates", isBn ? `আপনার অ্যাপ সর্বশেষ ভার্সনে (${localVer}) রয়েছে।` : `Asbily Runner v${localVer} is up to date.`);
+  }
+}
+
+window.__onAppUpdateCheckResult = function (ok, bodyText) {
+  applyUpdateManifestResult(Boolean(ok), bodyText);
+};
+
+async function checkOfficialUpdates() {
+  const isBn = gameLanguage === "bn";
+  const subEl = $("updateCheckSubtitle");
+  const ver = getOfficialAppVersion();
+  updateCheckState = "checking";
+  if (subEl) subEl.textContent = isBn ? `ভার্সন ${ver} · আপডেট যাচাই হচ্ছে...` : `Version ${ver} · Checking for updates...`;
+
+  try {
+    if (UnityBridge.hasNativeBridge() && typeof window.AndroidAds.checkForUpdates === "function") {
+      window.AndroidAds.checkForUpdates(OFFICIAL_APP_INFO.updateUrl);
+      return;
+    }
+  } catch (_) {}
+
+  const urls = [OFFICIAL_APP_INFO.updateUrl, "./updates.json"];
+  for (const target of urls) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(target, { cache: "no-store", signal: controller.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const data = await res.json();
+        applyUpdateManifestResult(true, data);
+        return;
+      }
+    } catch (_) {}
+  }
+
+  applyUpdateManifestResult(false, null);
+}
+
 function showSettings() {
   const isBn = gameLanguage === "bn";
+  const ver = getOfficialAppVersion();
+  const isNative = UnityBridge.hasNativeBridge();
+  const updateSubtitle = updateCheckState === "available" && latestUpdateInfo
+    ? (isBn ? `নতুন ভার্সন ${latestUpdateInfo.latestVersion || latestUpdateInfo.version} পাওয়া গেছে · আপডেট করুন` : `Update available: v${latestUpdateInfo.latestVersion || latestUpdateInfo.version} · Tap to update`)
+    : updateCheckState === "latest"
+      ? (isBn ? `ভার্সন ${ver} · সর্বশেষ ভার্সন চলছে` : `Version ${ver} · Up to date`)
+      : updateCheckState === "failed"
+        ? (isBn ? `ভার্সন ${ver} · যাচাই ব্যর্থ, আবার চেষ্টা করুন` : `Version ${ver} · Check failed, tap to retry`)
+        : (isBn ? `ভার্সন ${ver} · আপডেট দেখতে ট্যাপ করুন` : `Version ${ver} · Tap to check for updates`);
+
   const html = '<div style="text-align:left;">' +
     '<div class="modal-row">' +
-      '<div><strong>' + (isBn ? "ভাষা (Language)" : "Language") + '</strong><br><small>' + (isBn ? "বাংলা এবং ইংরেজি নির্বাচন করুন" : "Toggle English / Bengali UI") + '</small></div>' +
-      '<button class="small-btn" id="langToggleBtn" style="padding:6px 12px; font-weight:800;">' + (isBn ? "BN বাংলা" : "EN English") + '</button>' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">' +
+        '<div><strong>' + (isBn ? "রানার স্পিড (Runner Speed)" : "Runner Speed") + '</strong><small>' + (isBn ? "গেমের গতি নির্বাচন করুন" : "Adjust running pace") + '</small></div>' +
+        '<select id="selectGameSpeed" class="setting-select">' +
+          '<option value="slow" ' + (gameSpeedSetting === "slow" ? "selected" : "") + '>' + (isBn ? "সহজ (Relaxed)" : "Relaxed") + '</option>' +
+          '<option value="normal" ' + (gameSpeedSetting === "normal" ? "selected" : "") + '>' + (isBn ? "স্বাভাবিক (Normal)" : "Normal") + '</option>' +
+          '<option value="fast" ' + (gameSpeedSetting === "fast" ? "selected" : "") + '>' + (isBn ? "দ্রুত (Fast)" : "Fast") + '</option>' +
+        '</select>' +
+      '</div>' +
     '</div>' +
     '<div class="modal-row">' +
-      '<div><strong>' + (isBn ? "সাউন্ড এফেক্টস (SFX)" : "Sound Effects") + '</strong><br><small>Jump, credit, impact audio</small></div>' +
-      '<button class="small-btn" id="sfxToggleBtn" style="padding:6px 12px; font-weight:800;">' + (soundEnabled ? "ON" : "OFF") + '</button>' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">' +
+        '<div><strong>' + (isBn ? "কঠিনতা (Difficulty)" : "Difficulty Mode") + '</strong><small>' + (isBn ? "ক্যাজুয়াল, নরমাল বা হার্ডকোর (2x কয়েন)" : "Casual, Normal, or Hardcore (2x CR)") + '</small></div>' +
+        '<select id="selectDifficulty" class="setting-select">' +
+          '<option value="casual" ' + (difficulty === "casual" ? "selected" : "") + '>' + (isBn ? "সহজ (Casual)" : "Casual") + '</option>' +
+          '<option value="normal" ' + (difficulty === "normal" ? "selected" : "") + '>' + (isBn ? "সাধারণ (Normal)" : "Normal") + '</option>' +
+          '<option value="hardcore" ' + (difficulty === "hardcore" ? "selected" : "") + '>' + (isBn ? "হার্ডকোর (Hardcore)" : "Hardcore 2x") + '</option>' +
+        '</select>' +
+      '</div>' +
     '</div>' +
-    '<div class="modal-row">' +
-      '<div><strong>' + (isBn ? "মিউজিক (BGM)" : "Music Synth") + '</strong><br><small>Synthesized soundtrack</small></div>' +
-      '<button class="small-btn" id="musicToggleBtn" style="padding:6px 12px; font-weight:800;">' + (musicEnabled ? "ON" : "OFF") + '</button>' +
+    '<div class="modal-row modal-row-split">' +
+      '<div><strong>' + (isBn ? "ভাষা (Language)" : "Language") + '</strong><small>' + (isBn ? "বাংলা এবং ইংরেজি নির্বাচন করুন" : "Toggle English / Bengali UI") + '</small></div>' +
+      '<button class="small-btn" id="langToggleBtn" style="padding:6px 12px; font-weight:800; flex-shrink:0;">' + (isBn ? "BN বাংলা" : "EN English") + '</button>' +
     '</div>' +
-    '<div class="modal-row">' +
-      '<div><strong>' + (isBn ? "স্ক্রিন কাঁপানো (Shake)" : "Screen Shake") + '</strong><br><small>Impact rumble feedback</small></div>' +
-      '<button class="small-btn" id="shakeToggleBtn" style="padding:6px 12px; font-weight:800;">' + (screenShakeEnabled ? "ON" : "OFF") + '</button>' +
+    '<div class="modal-row modal-row-split">' +
+      '<div><strong>' + (isBn ? "সাউন্ড এফেক্টস (SFX)" : "Sound Effects") + '</strong><small>Jump, credit, impact audio</small></div>' +
+      '<button class="small-btn" id="sfxToggleBtn" style="padding:6px 12px; font-weight:800; flex-shrink:0; min-width:64px;">' + (soundEnabled ? "ON" : "OFF") + '</button>' +
     '</div>' +
-    '<div class="modal-row">' +
-      '<div><strong>' + (isBn ? "গ্রাফিক্স কোয়ালিটি" : "Graphics & FPS") + '</strong><br><small>60 FPS / Battery mode</small></div>' +
-      '<button class="small-btn" id="perfToggleBtn" style="padding:6px 12px; font-weight:800;">' + (perfMode === "high" ? "60 FPS" : "BATTERY") + '</button>' +
+    '<div class="modal-row modal-row-split">' +
+      '<div><strong>' + (isBn ? "মিউজিক (BGM)" : "Music Synth") + '</strong><small>Synthesized soundtrack</small></div>' +
+      '<button class="small-btn" id="musicToggleBtn" style="padding:6px 12px; font-weight:800; flex-shrink:0; min-width:64px;">' + (musicEnabled ? "ON" : "OFF") + '</button>' +
     '</div>' +
-    '<div class="modal-row" style="border:1.5px solid #ef4444; border-radius:12px; padding:10px; margin-top:14px; background:#fef2f2;">' +
-      '<div><strong style="color:#ef4444;">' + (isBn ? "ডাটা রিসেট (Reset Progress)" : "Reset Progress") + '</strong><br><small style="color:#991b1b;">Wipe all credits and restart fresh</small></div>' +
-      '<button class="small-btn" id="resetDataBtn" style="background:#ef4444; color:#fff; border:none; padding:6px 12px; font-weight:800;">RESET</button>' +
+    '<div class="modal-row modal-row-split">' +
+      '<div><strong>' + (isBn ? "স্ক্রিন কাঁপানো (Shake)" : "Screen Shake") + '</strong><small>Impact rumble feedback</small></div>' +
+      '<button class="small-btn" id="shakeToggleBtn" style="padding:6px 12px; font-weight:800; flex-shrink:0; min-width:64px;">' + (screenShakeEnabled ? "ON" : "OFF") + '</button>' +
+    '</div>' +
+    '<div class="modal-row modal-row-split">' +
+      '<div><strong>' + (isBn ? "গ্রাফিক্স কোয়ালিটি" : "Graphics & FPS") + '</strong><small>60 FPS / Battery mode</small></div>' +
+      '<button class="small-btn" id="perfToggleBtn" style="padding:6px 12px; font-weight:800; flex-shrink:0;">' + (perfMode === "high" ? "60 FPS" : "BATTERY") + '</button>' +
+    '</div>' +
+
+    '<div class="official-section-title">' + (isBn ? "অ্যাপ্লিকেশন (Application)" : "Application") + '</div>' +
+    '<div class="official-card">' +
+      '<button type="button" class="official-item" id="checkUpdateRow">' +
+        '<span class="official-item-icon"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span>' +
+        '<span class="official-item-text"><strong>' + (isBn ? "আপডেট যাচাই (Check for Updates)" : "Check for Updates") + '</strong><small id="updateCheckSubtitle">' + updateSubtitle + '</small></span>' +
+        '<span class="official-item-chevron">›</span>' +
+      '</button>' +
+      '<button type="button" class="official-item" id="helpGuideRow">' +
+        '<span class="official-item-icon"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>' +
+        '<span class="official-item-text"><strong>' + (isBn ? "সহায়তা ও গাইড (Help & Guide)" : "Help & Guide") + '</strong><small>' + (isBn ? "গেম কন্ট্রোল, টিপস ও সাপোর্ট" : "FAQs, controls & support") + '</small></span>' +
+        '<span class="official-item-chevron">›</span>' +
+      '</button>' +
+      '<button type="button" class="official-item" id="shareAppRow">' +
+        '<span class="official-item-icon"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span>' +
+        '<span class="official-item-text"><strong>' + (isBn ? "শেয়ার করুন (Share App)" : "Share App") + '</strong><small>' + (isBn ? "বন্ধুদের সাথে Asbily Runner শেয়ার করুন" : "Share Asbily Runner with friends") + '</small></span>' +
+        '<span class="official-item-chevron">›</span>' +
+      '</button>' +
+      '<button type="button" class="official-item" id="aboutAppRow">' +
+        '<span class="official-item-icon"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>' +
+        '<span class="official-item-text"><strong>' + (isBn ? "সম্পর্কে (About)" : "About") + '</strong><small>' + OFFICIAL_APP_INFO.shortBrand + ' · Version ' + ver + '</small></span>' +
+        '<span class="official-item-chevron">›</span>' +
+      '</button>' +
+    '</div>' +
+
+    '<div class="official-section-title">' + (isBn ? "স্টোর ও ওয়েবসাইট (Store)" : "Store") + '</div>' +
+    '<div class="official-card">' +
+      '<button type="button" class="official-item" id="appStoreDetailsRow">' +
+        '<span class="official-item-icon"><svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>' +
+        '<span class="official-item-text"><strong>' + (isBn ? "অ্যাপের বিবরণ (App details)" : "App details") + '</strong><small>' + (isNative ? "App installed from Asbily App Store" : "Available on Asbily App Store") + '</small></span>' +
+        '<span class="official-item-chevron">›</span>' +
+      '</button>' +
+      '<button type="button" class="official-item" id="officialWebsiteRow">' +
+        '<span class="official-item-icon">' + tacIcon("globe", "tac-ico") + '</span>' +
+        '<span class="official-item-text"><strong>' + (isBn ? "অফিসিয়াল ওয়েবসাইট (Website)" : "Official Website") + '</strong><small>apps.asbily.com/runner</small></span>' +
+        '<span class="official-item-chevron">›</span>' +
+      '</button>' +
+    '</div>' +
+
+    '<div class="modal-row modal-row-split" style="border:1.5px solid #ef4444; border-radius:12px; padding:10px 12px; margin-top:14px; background:#fef2f2;">' +
+      '<div><strong style="color:#ef4444;">' + (isBn ? "ডাটা রিসেট (Reset Progress)" : "Reset Progress") + '</strong><small style="color:#991b1b;">Wipe all credits and restart fresh</small></div>' +
+      '<button class="small-btn" id="resetDataBtn" style="background:#ef4444; color:#fff; border:none; padding:6px 12px; font-weight:800; flex-shrink:0;">RESET</button>' +
     '</div>' +
   '</div>';
 
   openModal(isBn ? "সেটিংস (Settings)" : "System Settings", html);
+
+  $("selectGameSpeed")?.addEventListener("change", (e) => {
+    gameSpeedSetting = e.target.value;
+    localStorage.setItem("asbilyGameSpeed", gameSpeedSetting);
+    soundClick();
+  });
+
+  $("selectDifficulty")?.addEventListener("change", (e) => {
+    difficulty = e.target.value;
+    localStorage.setItem("asbilyDifficulty", difficulty);
+    soundClick();
+  });
+
+  $("checkUpdateRow")?.addEventListener("click", () => {
+    soundClick();
+    if (updateCheckState === "available" && latestUpdateInfo) {
+      showUpdateAvailableModal(latestUpdateInfo);
+    } else {
+      checkOfficialUpdates();
+    }
+  });
+
+  $("helpGuideRow")?.addEventListener("click", () => {
+    soundClick();
+    showHelpAndGuide();
+  });
+
+  $("shareAppRow")?.addEventListener("click", () => {
+    soundClick();
+    shareOfficialApp();
+  });
+
+  $("aboutAppRow")?.addEventListener("click", () => {
+    soundClick();
+    showAboutOfficial();
+  });
+
+  $("appStoreDetailsRow")?.addEventListener("click", () => {
+    soundClick();
+    openOfficialUrl(OFFICIAL_APP_INFO.appStoreUrl);
+  });
+
+  $("officialWebsiteRow")?.addEventListener("click", () => {
+    soundClick();
+    openOfficialUrl(OFFICIAL_APP_INFO.websiteUrl);
+  });
 
   $("langToggleBtn")?.addEventListener("click", () => {
     gameLanguage = gameLanguage === "en" ? "bn" : "en";
@@ -6726,166 +7333,15 @@ function showSettings() {
         totalCoins = 0;
         bestScore = 0;
         bestDistance = 0;
+        upgrades = Object.assign({}, DEFAULT_UPGRADES);
+        unlockedChars = ["classic"];
+        currentChar = "classic";
+        unlockedPets = ["none"];
+        currentPet = "none";
         updateMenuStats();
         closeModal();
       }
     }
-  });
-  return;
-}
-
-function oldSettings() {
-  openModal(
-    "Options & Settings",
-    `
-      <!-- GAME SPEED / PACING -->
-      <div class="modal-row">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <strong>Runner Speed</strong>
-            <small>Adjust running pace for comfortable control</small>
-          </div>
-          <select id="selectGameSpeed" class="setting-select">
-            <option value="slow" ${gameSpeedSetting === "slow" ? "selected" : ""}>Relaxed / Smooth (Easy)</option>
-            <option value="normal" ${gameSpeedSetting === "normal" ? "selected" : ""}>Normal (Balanced)</option>
-            <option value="fast" ${gameSpeedSetting === "fast" ? "selected" : ""}>Fast (High Stakes)</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- DIFFICULTY -->
-      <div class="modal-row">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <strong>Difficulty Mode</strong>
-            <small>Casual (softer speed + vital), Normal, or Hardcore</small>
-          </div>
-          <select id="selectDifficulty" class="setting-select">
-            <option value="casual" ${difficulty === "casual" ? "selected" : ""}>Casual</option>
-            <option value="normal" ${difficulty === "normal" ? "selected" : ""}>Normal</option>
-            <option value="hardcore" ${difficulty === "hardcore" ? "selected" : ""}>Hardcore (2x CR)</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- PERFORMANCE -->
-      <div class="modal-row">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <strong>Performance Mode</strong>
-            <small>Fast 60-120+ FPS vs Battery Saver</small>
-          </div>
-          <select id="selectPerf" class="setting-select">
-            <option value="high" ${perfMode === "high" ? "selected" : ""}>High Quality (60-120 FPS)</option>
-            <option value="battery" ${perfMode === "battery" ? "selected" : ""}>Battery Saver (Ultra Fast)</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- SCREEN SHAKE -->
-      <div class="modal-row">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong>Screen Shake FX</strong>
-          <button id="toggleShake" class="small-btn" style="min-width:60px;">
-            ${screenShakeEnabled ? "ON" : "OFF"}
-          </button>
-        </div>
-      </div>
-
-      <!-- SOUND FX -->
-      <div class="modal-row">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong>Sound Effects (SFX)</strong>
-          <button id="toggleSound" class="small-btn" style="min-width:60px;">
-            ${soundEnabled ? "ON" : "OFF"}
-          </button>
-        </div>
-      </div>
-
-      <!-- MUSIC -->
-      <div class="modal-row">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong>Music (Chiptune BGM)</strong>
-          <button id="toggleMusic" class="small-btn" style="min-width:60px;">
-            ${musicEnabled ? "ON" : "OFF"}
-          </button>
-        </div>
-      </div>
-
-      <!-- RESET -->
-      <div class="modal-row">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <strong>Reset Progress</strong>
-            <small>Clears all scores, coins & upgrades</small>
-          </div>
-          <button id="resetProgress" class="small-btn" style="color:#e63946;">
-            RESET
-          </button>
-        </div>
-      </div>
-    `
-  );
-
-  $("selectGameSpeed")?.addEventListener("change", (e) => {
-    gameSpeedSetting = e.target.value;
-    localStorage.setItem("asbilyGameSpeed", gameSpeedSetting);
-  });
-
-  $("selectDifficulty")?.addEventListener("change", (e) => {
-    difficulty = e.target.value;
-    localStorage.setItem("asbilyDifficulty", difficulty);
-  });
-
-  $("selectPerf")?.addEventListener("change", (e) => {
-    perfMode = e.target.value;
-    localStorage.setItem("asbilyPerf", perfMode);
-    resizeCanvas();
-  });
-
-  $("toggleShake")?.addEventListener("click", () => {
-    screenShakeEnabled = !screenShakeEnabled;
-    localStorage.setItem("asbilyShake", screenShakeEnabled ? "on" : "off");
-    showSettings();
-  });
-
-  $("toggleSound")?.addEventListener("click", () => {
-    soundEnabled = !soundEnabled;
-    localStorage.setItem("asbilySound", soundEnabled ? "on" : "off");
-    showSettings();
-  });
-
-  $("toggleMusic")?.addEventListener("click", () => {
-    musicEnabled = !musicEnabled;
-    localStorage.setItem("asbilyMusic", musicEnabled ? "on" : "off");
-    if (!musicEnabled) stopBGM();
-    else if (gameRunning && !paused) startBGM();
-    showSettings();
-  });
-
-  $("resetProgress")?.addEventListener("click", () => {
-    let confirmed = false;
-    try {
-      confirmed = typeof window.confirm === "function" ? window.confirm("Are you sure you want to reset all game data?") : true;
-    } catch (_) {
-      confirmed = true;
-    }
-    if (!confirmed) return;
-
-    localStorage.clear();
-    bestScore = 0;
-    bestDistance = 0;
-    totalCoins = 0;
-    gamesPlayed = 0;
-    upgrades = Object.assign({}, DEFAULT_UPGRADES);
-    unlockedChars = ["classic"];
-    currentChar = "classic";
-    claimedAchievements = [];
-    missionIndex = 0;
-
-    updateMenuStats();
-    closeModal();
-    showAlert("Progress Reset", "All data has been reset successfully.");
   });
 }
 
@@ -7288,9 +7744,11 @@ let touchVisualY = 0;
 let touchVisualActive = false;
 let screenPointerId = null;
 
+const INTERACTIVE_UI_SELECTOR = "#controls, #pauseBtn, .modal, .screen, #hud, #quickMenu, #missionBox, #hudMusicBtn, #hudMoreBtn, #topAlert, #bossHud, #chaserHud";
+
 window.addEventListener("pointerdown", (e) => {
   if (!gameRunning || paused) return;
-  if (e.target.closest("#controls, #pauseBtn, #modal, .screen, #hud, #quickMenu, #missionBox, #hudMusicBtn, #hudMoreBtn")) return;
+  if (e.target.closest(INTERACTIVE_UI_SELECTOR)) return;
 
   screenPointerId = e.pointerId;
   touchStartY = e.clientY;
@@ -7304,7 +7762,8 @@ window.addEventListener("pointerdown", (e) => {
 
 window.addEventListener("pointermove", (e) => {
   if (!gameRunning || paused || !isHandTouching) return;
-  if (e.target.closest("#controls, #pauseBtn, #modal, .screen, #hud, #quickMenu, #missionBox, #hudMusicBtn, #hudMoreBtn")) return;
+  if (screenPointerId !== null && e.pointerId !== screenPointerId) return;
+  if (e.target.closest(INTERACTIVE_UI_SELECTOR)) return;
 
   touchVisualX = e.clientX;
   touchVisualY = e.clientY;
@@ -7312,20 +7771,28 @@ window.addEventListener("pointermove", (e) => {
   const currentY = e.clientY;
   const currentX = e.clientX;
   const diffY = touchStartY - currentY;
-  const diffX = Math.abs(touchStartX - currentX);
+  const rawDiffX = currentX - touchStartX;
+  const absDiffX = Math.abs(rawDiffX);
+
+  // Horizontal touch swipe switches runner lane smoothly
+  if (absDiffX > 28 && absDiffX > Math.abs(diffY) * 1.15) {
+    touchMoved = true;
+    changeLane(rawDiffX > 0 ? 1 : -1);
+    touchStartX = currentX;
+    touchStartY = currentY;
+    return;
+  }
 
   // DIRECT VERTICAL HAND DRAG:
-  // Dragging finger/hand UP moves/jumps player up; dragging DOWN slides/lowers player down!
-  if (Math.abs(diffY) > 12 && Math.abs(diffY) >= diffX * 0.65) {
+  // Dragging finger/hand UP jumps player up; dragging DOWN slides/fast-falls down!
+  if (Math.abs(diffY) > 12 && Math.abs(diffY) >= absDiffX * 0.65) {
     touchMoved = true;
     if (diffY > 12) {
-      // DRAG HAND UP -> JUMP / FLY HIGHER
       jump();
       touchStartY = currentY;
     } else if (diffY < -12) {
-      // DRAG HAND DOWN -> SLIDE / FAST-FALL DOWN
       if (player.jumping) {
-        player.velocityY = Math.max(player.velocityY, 11); // Fast drop to ground
+        player.velocityY = Math.max(player.velocityY, 11);
       }
       slideStart();
       touchStartY = currentY;
@@ -7346,7 +7813,7 @@ window.addEventListener("pointerup", (e) => {
   // Tablet & Mobile Dual-Zone Tap when tapping without dragging:
   // Right half = Jump, Left half = Slide
   if (!touchMoved && gameRunning && !paused) {
-    if (e.target.closest("#controls, #pauseBtn, #modal, .screen, #hud, #quickMenu, #missionBox, #hudMusicBtn, #hudMoreBtn")) return;
+    if (e.target.closest(INTERACTIVE_UI_SELECTOR)) return;
     const tapX = e.clientX;
     const tapY = e.clientY;
 
@@ -7456,13 +7923,12 @@ $("pauseBtn")?.addEventListener("click", togglePause);
 $("resumeBtn")?.addEventListener("click", resumeGame);
 
 $("pauseMenuBtn")?.addEventListener("click", () => {
+  soundClick();
   gameRunning = false;
+  paused = false;
+  clearInterval(timeAttackInterval);
   cancelAnimationFrame(animationId);
-  $("pauseScreen")?.classList.add("hidden");
-  $("hud")?.classList.add("hidden");
-  $("controls")?.classList.add("hidden");
-  $("powerups")?.classList.add("hidden");
-  $("missionBox")?.classList.add("hidden");
+  stopBGM();
   showMenu();
 });
 
@@ -7637,8 +8103,43 @@ $("modal")?.addEventListener("click", (event) => {
 });
 
 /* =========================================================
+   ONLINE / OFFLINE NETWORK SYNC & PWA SERVICE WORKER
+========================================================= */
+function handleConnectivityUpdate() {
+  AdsterraRewards.syncOfflineBannerVisibility();
+  if (!isAppOnline()) return;
+
+  if ($("loadingScreen") && !$("loadingScreen").classList.contains("hidden")) {
+    AdsterraRewards.refreshBannerSlot("loadingAdContainer", 0);
+  } else if ($("menuScreen") && !$("menuScreen").classList.contains("hidden")) {
+    AdsterraRewards.refreshBannerSlot("menuAdContainer", 0);
+  } else if ($("pauseScreen") && !$("pauseScreen").classList.contains("hidden")) {
+    AdsterraRewards.refreshBannerSlot("pauseAdContainer", 0);
+  } else if ($("gameOverScreen") && !$("gameOverScreen").classList.contains("hidden")) {
+    AdsterraRewards.refreshBannerSlot("gameOverAdContainer", 0);
+  }
+}
+
+window.__onNativeNetworkChanged = function () {
+  handleConnectivityUpdate();
+};
+window.addEventListener("online", handleConnectivityUpdate);
+window.addEventListener("offline", handleConnectivityUpdate);
+
+/* =========================================================
    INITIALIZATION
 ========================================================= */
+if (
+  typeof window !== "undefined" &&
+  (window.location.protocol === "http:" || window.location.protocol === "https:") &&
+  window.location.hostname !== "appassets.androidplatform.net" &&
+  "serviceWorker" in navigator
+) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
 if (!canvas || !ctx) {
   showAlert("Game Error", "Canvas context could not be loaded.");
 } else {

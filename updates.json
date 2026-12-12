@@ -1,0 +1,12 @@
+{
+  "appName": "Asbily Runner",
+  "packageName": "com.asbily.runner",
+  "version": "1.0.0",
+  "latestVersion": "1.0.0",
+  "versionCode": 1,
+  "forceUpdate": false,
+  "storeUrl": "https://appstore.asbily.com/apps/com.asbily.runner",
+  "downloadUrl": "https://appstore.asbily.com/apps/com.asbily.runner",
+  "websiteUrl": "https://apps.asbily.com/runner",
+  "releaseNotes": "Official release with Unity Ads, Adsterra, and balanced shop progression."
+}
