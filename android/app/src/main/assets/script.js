@@ -1411,7 +1411,8 @@ window.__onUnityBannerStateChanged = function (active) {
 const ADSTERRA_CONFIG = {
   bannerKey: "bd98fe4815a113f913e44b6bc31b5613",
   invokeUrl: "https://www.highrevenueformat.com/bd98fe4815a113f913e44b6bc31b5613/invoke.js",
-  rewardWaitSeconds: 5
+  minRewardWaitSeconds: 12,
+  maxRewardWaitSeconds: 65
 };
 
 const AdsterraRewards = {
@@ -1420,6 +1421,7 @@ const AdsterraRewards = {
   countdownTimer: null,
   initialized: false,
   bannerRefreshTimestamps: {},
+  sessionViewCount: 0,
 
   buildBannerHtml() {
     const k = ADSTERRA_CONFIG.bannerKey;
@@ -1427,7 +1429,7 @@ const AdsterraRewards = {
     return `<!DOCTYPE html><html><body style='margin:0;padding:0;overflow:hidden;background:transparent;'><script>window.onerror=function(){return true;};var atOptions={key:'${k}',format:'iframe',height:250,width:300,params:{}};<\/script><script src='${url}'><\/script></body></html>`;
   },
 
-  refreshBannerSlot(containerId, minIntervalMs = 60000) {
+  refreshBannerSlot(containerId, minIntervalMs = 45000) {
     const container = $(containerId);
     if (!container) return;
     const frame = container.querySelector("iframe.ad-frame");
@@ -1441,6 +1443,36 @@ const AdsterraRewards = {
         frame.srcdoc = this.buildBannerHtml();
       } catch (_) {}
     });
+  },
+
+  getWaitSeconds(session = {}) {
+    if (typeof session.waitSeconds === "number" && session.waitSeconds >= ADSTERRA_CONFIG.minRewardWaitSeconds) {
+      return Math.min(ADSTERRA_CONFIG.maxRewardWaitSeconds, Math.round(session.waitSeconds));
+    }
+    const text = `${session.title || ""} ${session.claimLabel || ""}`.toLowerCase();
+    let base = 12;
+    if (text.includes("revive") || text.includes("continue")) {
+      base = 28;
+    } else if (text.includes("daily") || text.includes("spin") || text.includes("gift drop")) {
+      base = 20;
+    } else if (text.includes("unlock")) {
+      base = 16;
+    }
+    const escalation = Math.min(35, this.sessionViewCount * 5);
+    const jitter = (this.sessionViewCount % 3) * 3;
+    return Math.min(
+      ADSTERRA_CONFIG.maxRewardWaitSeconds,
+      Math.max(ADSTERRA_CONFIG.minRewardWaitSeconds, base + escalation + jitter)
+    );
+  },
+
+  formatCountdown(sec) {
+    if (sec >= 60) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}m ${String(s).padStart(2, "0")}s`;
+    }
+    return `${sec}s`;
   },
 
   init() {
@@ -1484,7 +1516,8 @@ const AdsterraRewards = {
     this.openAdsterraModal(session);
   },
 
-  openAdsterraModal({ title, desc, claimLabel = "CLAIM GIFT", rewardFn }) {
+  openAdsterraModal(session) {
+    const { title, desc, claimLabel = "CLAIM GIFT", rewardFn } = session || {};
     const modalEl = $("adRewardModal");
     const slotEl = $("adRewardSlot");
     const titleEl = $("adRewardTitle");
@@ -1499,8 +1532,13 @@ const AdsterraRewards = {
     clearInterval(this.countdownTimer);
     this.activeSession = { claimLabel, rewardFn };
 
+    const waitTotal = this.getWaitSeconds(session);
+    this.sessionViewCount += 1;
+
     if (titleEl) titleEl.textContent = title || "Watch Ad for Gift";
-    if (descEl) descEl.textContent = desc || "View this sponsored ad to unlock your gift.";
+    if (descEl) {
+      descEl.textContent = `${desc || "View this sponsored ad to unlock your gift."} (${this.formatCountdown(waitTotal)} required)`;
+    }
 
     slotEl.innerHTML = "";
     const frameEl = document.createElement("iframe");
@@ -1520,14 +1558,15 @@ const AdsterraRewards = {
 
     modalEl.classList.remove("hidden");
 
-    let remaining = ADSTERRA_CONFIG.rewardWaitSeconds;
+    let remaining = waitTotal;
     claimBtn.disabled = true;
-    claimBtn.textContent = `WAIT ${remaining}s...`;
+    claimBtn.textContent = `WAIT ${this.formatCountdown(remaining)}...`;
 
     this.countdownTimer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
       remaining -= 1;
       if (remaining > 0) {
-        claimBtn.textContent = `WAIT ${remaining}s...`;
+        claimBtn.textContent = `WAIT ${this.formatCountdown(remaining)}...`;
       } else {
         clearInterval(this.countdownTimer);
         this.countdownTimer = null;
@@ -5278,12 +5317,9 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
       const prog = getAdProgress(`upg:${item.id}`);
       const actionHtml = isUnlocked
         ? `<button class="upgrade-btn" disabled>UNLOCKED</button>`
-        : `
-          <div class="shop-btn-group">
-            ${!item.adOnly ? `<button class="upgrade-btn" data-upg-bool="${item.id}" data-cost="${finalCost}">UNLOCK (${finalCost} CR)</button>` : ''}
-            <button class="ad-action-btn" data-ad-upg-bool="${item.id}">WATCH AD (${prog}/${adReq}) +15 CR</button>
-          </div>
-        `;
+        : item.adOnly
+          ? `<button class="ad-action-btn" data-ad-upg-bool="${item.id}">WATCH AD (${prog}/${adReq}) +15 CR</button>`
+          : `<button class="upgrade-btn" data-upg-bool="${item.id}" data-cost="${finalCost}">UNLOCK (${finalCost} CR)</button>`;
       cardsHtml += `
         <div class="upgrade-card">
           <div class="upgrade-header">
@@ -5292,7 +5328,7 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
           </div>
           <div class="upgrade-desc">${item.desc}</div>
           <div class="upgrade-action-row">
-            <span>${isUnlocked ? 'Unlocked' : (item.adOnly ? 'Watch Ads to Unlock' : 'Coins or Ads')}</span>
+            <span>${isUnlocked ? 'Unlocked' : (item.adOnly ? 'Watch Ads to Unlock' : 'Coins Only')}</span>
             ${actionHtml}
           </div>
         </div>
@@ -5302,15 +5338,9 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
       const isMax = curLvl >= item.max;
       const baseCost = isMax ? 0 : item.costs[curLvl];
       const finalCost = Math.round(baseCost * discount);
-      const prog = getAdProgress(`upg:${item.id}`);
       const actionHtml = isMax
         ? `<button class="upgrade-btn" disabled>MAX LEVEL</button>`
-        : `
-          <div class="shop-btn-group">
-            <button class="upgrade-btn" data-upg-tier="${item.id}" data-cost="${finalCost}">UPGRADE (${finalCost} CR)</button>
-            <button class="ad-action-btn" data-ad-upg-tier="${item.id}">WATCH AD (${prog}/${adReq}) +15 CR</button>
-          </div>
-        `;
+        : `<button class="upgrade-btn" data-upg-tier="${item.id}" data-cost="${finalCost}">UPGRADE (${finalCost} CR)</button>`;
 
       cardsHtml += `
         <div class="upgrade-card">
@@ -5338,7 +5368,7 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
     <div class="shop-ad-gift-banner">
       <div>
         <strong>Sponsored Gift Drop <span class="ad-only-badge">AD ONLY</span></strong>
-        <small>Watch a short ad to claim +35 CR &amp; +1 Hoverboard gift!</small>
+        <small>Watch a short ad to claim +50 CR &amp; +1 Hoverboard gift!</small>
       </div>
       <button id="shopAdGiftBtn" class="ad-action-btn" type="button">WATCH AD</button>
     </div>
@@ -5362,16 +5392,16 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
     soundClick();
     AdsterraRewards.open({
       title: "Sponsored Gift Drop",
-      desc: "Watch this short ad to claim +35 Credits and +1 Hoverboard!",
-      claimLabel: "CLAIM +35 CR & +1 BOARD",
+      desc: "Watch this short ad to claim +50 Credits and +1 Hoverboard!",
+      claimLabel: "CLAIM +50 CR & +1 BOARD",
       rewardFn: () => {
-        totalCoins += 35;
+        totalCoins += 50;
         hoverboardCount += 1;
         saveHoverboards();
         localStorage.setItem("asbilyTotalCoins", totalCoins);
         updateMenuStats();
         updateUpgradeBadge();
-        showAlert("Gift Claimed!", "Received +35 Credits and +1 Hoverboard!");
+        showAlert("Gift Claimed!", "Received +50 Credits and +1 Hoverboard!");
         showUpgrades(selectedTab);
       }
     });
@@ -5398,7 +5428,7 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
       if (curLvl >= cfg.max) return;
 
       if (totalCoins < cost) {
-        showAlert("Not Enough Coins", `You need ${cost} coins, or watch ads to upgrade!`);
+        showAlert("Not Enough Coins", `Need ${cost} CR! Play runs or tap Sponsored Gift Drop (+50 CR) above.`);
         return;
       }
 
@@ -5425,7 +5455,7 @@ function showUpgrades(selectedTab = upgradeActiveTab) {
       if (!cfg || cfg.adOnly || upgrades[id]) return;
 
       if (totalCoins < cost) {
-        showAlert("Not Enough Coins", `You need ${cost} coins, or watch ads to unlock!`);
+        showAlert("Not Enough Coins", `Need ${cost} CR! Play runs or tap Sponsored Gift Drop (+50 CR) above.`);
         return;
       }
 
@@ -5529,6 +5559,14 @@ function showCharacters() {
       <span>Total Credits:</span>
       <strong>${totalCoins.toLocaleString()} CR</strong>
     </div>
+    ${characterTab === "chars" ? `
+    <div class="shop-ad-gift-banner">
+      <div>
+        <strong>Runner Credit Drop <span class="ad-only-badge">AD ONLY</span></strong>
+        <small>Watch a short ad for +50 CR toward any runner!</small>
+      </div>
+      <button id="charAdGiftBtn" class="ad-action-btn" type="button">WATCH AD</button>
+    </div>` : ''}
   `;
 
   if (characterTab === "chars") {
@@ -5539,20 +5577,16 @@ function showCharacters() {
       const isSelected = currentChar === char.id;
       const adReq = char.adCost || 2;
       const prog = getAdProgress(`char:${char.id}`);
-      const giftAmt = char.adOnly ? 20 : 15;
 
       let buttonsHtml = "";
       if (isSelected) {
         buttonsHtml = '<button class="char-btn active-btn">ACTIVE</button>';
       } else if (isUnlocked) {
         buttonsHtml = `<button class="char-btn equip-btn" data-char="${char.id}">EQUIP</button>`;
+      } else if (char.adOnly) {
+        buttonsHtml = `<button class="char-btn ad-unlock-btn" data-ad-unlock-char="${char.id}">WATCH AD (${prog}/${adReq}) +20 CR</button>`;
       } else {
-        buttonsHtml = `
-          <div class="shop-btn-col">
-            ${!char.adOnly ? `<button class="char-btn unlock-btn" data-unlock="${char.id}">UNLOCK (${char.cost} CR)</button>` : ''}
-            <button class="char-btn ad-unlock-btn" data-ad-unlock-char="${char.id}">WATCH AD (${prog}/${adReq}) +${giftAmt} CR</button>
-          </div>
-        `;
+        buttonsHtml = `<button class="char-btn unlock-btn" data-unlock="${char.id}">UNLOCK (${char.cost} CR)</button>`;
       }
 
       tabsHtml += `
@@ -5584,6 +5618,22 @@ function showCharacters() {
   }
 
   openModal("Exo-Units & Trails", tabsHtml);
+
+  $("charAdGiftBtn")?.addEventListener("click", () => {
+    soundClick();
+    AdsterraRewards.open({
+      title: "Runner Credit Drop",
+      desc: "Watch this short ad to claim +50 Credits for your runner fund!",
+      claimLabel: "CLAIM +50 CR",
+      rewardFn: () => {
+        totalCoins += 50;
+        localStorage.setItem("asbilyTotalCoins", totalCoins);
+        updateMenuStats();
+        showAlert("Gift Claimed!", "Received +50 Credits!");
+        showCharacters();
+      }
+    });
+  });
 
   $("tabChars")?.addEventListener("click", () => {
     characterTab = "chars";
@@ -5623,7 +5673,7 @@ function showCharacters() {
       const char = CHARACTERS[id];
       if (!char || char.adOnly) return;
       if (totalCoins < char.cost) {
-        showAlert("Not Enough Coins", `You need ${char.cost} coins, or watch ads to unlock!`);
+        showAlert("Not Enough Coins", `Need ${char.cost} CR! Play runs or tap Runner Credit Drop (+50 CR) above.`);
         return;
       }
       totalCoins = totalCoins - char.cost + 10;
@@ -5684,6 +5734,13 @@ function showPets() {
       <span>Total Credits:</span>
       <strong>${totalCoins.toLocaleString()} CR</strong>
     </div>
+    <div class="shop-ad-gift-banner">
+      <div>
+        <strong>Drone Credit Drop <span class="ad-only-badge">AD ONLY</span></strong>
+        <small>Watch a short ad for +50 CR toward any tactical drone!</small>
+      </div>
+      <button id="petAdGiftBtn" class="ad-action-btn" type="button">WATCH AD</button>
+    </div>
     <div class="pets-grid">
   `;
 
@@ -5693,20 +5750,16 @@ function showPets() {
     const isSelected = currentPet === pet.id;
     const adReq = pet.adCost || 2;
     const prog = getAdProgress(`pet:${pet.id}`);
-    const giftAmt = pet.adOnly ? 20 : 15;
 
     let buttonsHtml = "";
     if (isSelected) {
       buttonsHtml = '<button class="char-btn active-btn">ACTIVE</button>';
     } else if (isUnlocked) {
       buttonsHtml = `<button class="char-btn equip-btn" data-pet="${pet.id}">EQUIP</button>`;
+    } else if (pet.adOnly) {
+      buttonsHtml = `<button class="char-btn ad-unlock-btn" data-ad-unlock-pet="${pet.id}">WATCH AD (${prog}/${adReq}) +20 CR</button>`;
     } else {
-      buttonsHtml = `
-        <div class="shop-btn-col">
-          ${!pet.adOnly ? `<button class="char-btn unlock-btn" data-unlock-pet="${pet.id}">UNLOCK (${pet.cost} CR)</button>` : ''}
-          <button class="char-btn ad-unlock-btn" data-ad-unlock-pet="${pet.id}">WATCH AD (${prog}/${adReq}) +${giftAmt} CR</button>
-        </div>
-      `;
+      buttonsHtml = `<button class="char-btn unlock-btn" data-unlock-pet="${pet.id}">UNLOCK (${pet.cost} CR)</button>`;
     }
 
     html += `
@@ -5724,6 +5777,22 @@ function showPets() {
 
   openModal("Companion Drones & Units", html);
 
+  $("petAdGiftBtn")?.addEventListener("click", () => {
+    soundClick();
+    AdsterraRewards.open({
+      title: "Drone Credit Drop",
+      desc: "Watch this short ad to claim +50 Credits for your drone fund!",
+      claimLabel: "CLAIM +50 CR",
+      rewardFn: () => {
+        totalCoins += 50;
+        localStorage.setItem("asbilyTotalCoins", totalCoins);
+        updateMenuStats();
+        showAlert("Gift Claimed!", "Received +50 Credits!");
+        showPets();
+      }
+    });
+  });
+
   document.querySelectorAll("[data-pet]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.getAttribute("data-pet");
@@ -5740,7 +5809,7 @@ function showPets() {
       const pet = PETS[id];
       if (!pet || pet.adOnly) return;
       if (totalCoins < pet.cost) {
-        showAlert("Not Enough Coins", `You need ${pet.cost} coins, or watch ads to unlock!`);
+        showAlert("Not Enough Coins", `Need ${pet.cost} CR! Play runs or tap Drone Credit Drop (+50 CR) above.`);
         return;
       }
       totalCoins = totalCoins - pet.cost + 10;
