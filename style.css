@@ -4016,3 +4016,61 @@ select:focus-visible,
 .claim-ad-btn:active {
   transform: scale(0.96);
 }
+
+/* Hide duplicate Web Adsterra banners when native Unity bottom banner is active */
+body.unity-banner-active #menuAdContainer,
+body.unity-banner-active #pauseAdContainer,
+body.unity-banner-active #gameOverAdContainer,
+body.unity-banner-active #modalAdContainer {
+  display: none !important;
+}
+
+/* Collapse screen banner gracefully if ad script fails or network is blocked */
+.ad-load-empty {
+  display: none !important;
+}
+
+.ad-reward-progress {
+  width: 100%;
+  max-width: 300px;
+  height: 6px;
+  margin: 12px auto 0;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.ad-reward-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #10b981);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.ad-slot-status-box {
+  width: 300px;
+  height: 250px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  gap: 8px;
+}
+
+.ad-slot-status-box strong {
+  font-size: 14px;
+  color: #facc15;
+}
+
+.ad-slot-status-box small {
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}

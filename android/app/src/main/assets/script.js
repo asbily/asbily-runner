@@ -293,8 +293,13 @@ let titanActive = false;
 let titanTimer = 0;
 let titanArmorCooldown = 0;
 
-// LUCKY SPIN WHEEL
+// LUCKY SPIN WHEEL (2-hour cycle: 1st Free, 2nd & 3rd Coins+Ad, 4th+ Ads Only)
+const SPIN_COOLDOWN_MS = 2 * 60 * 60 * 1000;
 let lastSpinTime = Number(localStorage.getItem("asbilyLastSpinTime") || 0);
+const storedSpinCycle = localStorage.getItem("asbilySpinCycleCount");
+let spinCycleCount = storedSpinCycle !== null
+  ? Number(storedSpinCycle || 0)
+  : (lastSpinTime > 0 && Date.now() - lastSpinTime <= SPIN_COOLDOWN_MS ? 1 : 0);
 
 // 7-DAY LOGIN REWARDS
 const DAILY_REWARDS = [
@@ -1462,18 +1467,21 @@ const AdsterraRewards = {
   pendingNativeSession: null,
   countdownTimer: null,
   initialized: false,
+  messageListenerBound: false,
   bannerRefreshTimestamps: {},
   sessionViewCount: 0,
 
-  buildBannerHtml() {
+  buildBannerHtml(slotId = "") {
     const k = ADSTERRA_CONFIG.bannerKey;
     const url = ADSTERRA_CONFIG.invokeUrl;
-    return `<!DOCTYPE html><html><body style='margin:0;padding:0;overflow:hidden;background:transparent;'><script>window.onerror=function(){return true;};var atOptions={key:'${k}',format:'iframe',height:250,width:300,params:{}};<\/script><script src='${url}'><\/script></body></html>`;
+    const safeId = String(slotId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+    return `<!DOCTYPE html><html><body style='margin:0;padding:0;overflow:hidden;background:transparent;'><script>var _sid='${safeId}',_reported=false;function _post(st){if(_reported)return;_reported=true;try{window.parent.postMessage({type:'asbilyAdStatus',slotId:_sid,status:st},'*');}catch(_){}}window.onerror=function(){return true;};var atOptions={key:'${k}',format:'iframe',height:250,width:300,params:{}};<\/script><script src='${url}' onload="setTimeout(function(){var ok=!!document.querySelector('iframe,img,a,ins,div');_post(ok?'loaded':'empty');},1200)" onerror="_post('error')"><\/script><script>setTimeout(function(){if(!_reported){var ok=!!document.querySelector('iframe,img,a,ins,div');_post(ok?'loaded':'empty');}},5000);<\/script></body></html>`;
   },
 
   clearBannerSlot(containerId) {
     const container = $(containerId);
     if (!container) return;
+    container.classList.remove("ad-load-empty");
     const frameEl = container.querySelector("iframe.ad-frame");
     if (frameEl && frameEl.getAttribute("srcdoc")) {
       try {
@@ -1501,6 +1509,13 @@ const AdsterraRewards = {
   refreshBannerSlot(containerId, minIntervalMs = 45000) {
     const container = $(containerId);
     if (!container) return;
+    if (
+      document.body.classList.contains("unity-banner-active") &&
+      ["menuAdContainer", "pauseAdContainer", "gameOverAdContainer", "modalAdContainer"].includes(containerId)
+    ) {
+      this.clearBannerSlot(containerId);
+      return;
+    }
     if (!isAppOnline()) {
       container.classList.add("ad-offline-hidden");
       this.clearBannerSlot(containerId);
@@ -1513,12 +1528,38 @@ const AdsterraRewards = {
     const last = Number(this.bannerRefreshTimestamps[containerId] || 0);
     const hasSrc = Boolean(frameEl.getAttribute("srcdoc"));
     if (hasSrc && last && now - last < minIntervalMs) return;
+    container.classList.remove("ad-load-empty");
     this.bannerRefreshTimestamps[containerId] = now;
     requestAnimationFrame(() => {
       try {
-        frameEl.srcdoc = this.buildBannerHtml();
+        frameEl.srcdoc = this.buildBannerHtml(containerId);
       } catch (_) {}
     });
+  },
+
+  handleModalAdFallback() {
+    if (!this.activeSession) return;
+    const slotEl = $("adRewardSlot");
+    if (slotEl && !slotEl.querySelector(".ad-slot-status-box")) {
+      slotEl.innerHTML = `<div class="ad-slot-status-box"><strong>Sponsored Bonus Ready</strong><small>Ad preview could not load on this connection. Complete the short countdown below to claim your reward.</small></div>`;
+    }
+    if (this.activeSession.remaining > 12) {
+      this.activeSession.remaining = 12;
+      this.activeSession.waitTotal = Math.max(12, (this.activeSession.elapsed || 0) + 12);
+      const claimBtn = $("adRewardClaimBtn");
+      if (claimBtn && claimBtn.disabled) {
+        claimBtn.textContent = `WAIT ${this.formatCountdown(this.activeSession.remaining)}...`;
+      }
+      const descEl = $("adRewardDesc");
+      if (descEl) {
+        descEl.textContent = `${this.activeSession.baseDesc || "Complete this short wait to unlock your gift."} (${this.formatCountdown(this.activeSession.remaining)} left)`;
+      }
+      const fillEl = $("adRewardProgressFill");
+      if (fillEl) {
+        const pct = Math.min(99, Math.max(0, Math.round(((this.activeSession.waitTotal - this.activeSession.remaining) / this.activeSession.waitTotal) * 100)));
+        fillEl.style.width = `${pct}%`;
+      }
+    }
   },
 
   getWaitSeconds(session = {}) {
@@ -1565,6 +1606,31 @@ const AdsterraRewards = {
       soundPowerup();
       this.close(true);
     });
+    if (!this.messageListenerBound) {
+      this.messageListenerBound = true;
+      window.addEventListener("message", (event) => {
+        const data = event && event.data;
+        if (!data || data.type !== "asbilyAdStatus") return;
+        const slotId = String(data.slotId || "");
+        const status = String(data.status || "");
+        if (!slotId) return;
+
+        if (slotId === "adRewardSlot") {
+          if ((status === "error" || status === "empty") && this.activeSession) {
+            this.handleModalAdFallback();
+          }
+          return;
+        }
+
+        const container = $(slotId);
+        if (!container) return;
+        if (status === "loaded") {
+          container.classList.remove("ad-load-empty");
+        } else if (status === "error" || status === "empty") {
+          container.classList.add("ad-load-empty");
+        }
+      });
+    }
   },
 
   open(session) {
@@ -1601,6 +1667,7 @@ const AdsterraRewards = {
     const titleEl = $("adRewardTitle");
     const descEl = $("adRewardDesc");
     const claimBtn = $("adRewardClaimBtn");
+    const fillEl = $("adRewardProgressFill");
 
     if (!modalEl || !slotEl || !claimBtn) {
       if (typeof rewardFn === "function") rewardFn();
@@ -1608,15 +1675,24 @@ const AdsterraRewards = {
     }
 
     clearInterval(this.countdownTimer);
-    this.activeSession = { claimLabel, rewardFn };
-
     const waitTotal = this.getWaitSeconds(session);
     this.sessionViewCount += 1;
 
+    const baseDesc = desc || "View this sponsored ad to unlock your gift.";
+    this.activeSession = {
+      claimLabel,
+      rewardFn,
+      baseDesc,
+      waitTotal,
+      remaining: waitTotal,
+      elapsed: 0
+    };
+
     if (titleEl) titleEl.textContent = title || "Watch Ad for Gift";
     if (descEl) {
-      descEl.textContent = `${desc || "View this sponsored ad to unlock your gift."} (${this.formatCountdown(waitTotal)} required)`;
+      descEl.textContent = `${baseDesc} (${this.formatCountdown(waitTotal)} required)`;
     }
+    if (fillEl) fillEl.style.width = "0%";
 
     slotEl.innerHTML = "";
     const frameEl = document.createElement("iframe");
@@ -1627,7 +1703,7 @@ const AdsterraRewards = {
     frameEl.scrolling = "no";
     frameEl.title = "Sponsored Adsterra Advertisement";
     frameEl.style.cssText = "border:0;width:300px;height:250px;display:block;margin:0 auto;overflow:hidden;";
-    frameEl.srcdoc = this.buildBannerHtml();
+    frameEl.srcdoc = this.buildBannerHtml("adRewardSlot");
     slotEl.appendChild(frameEl);
 
     if (audioCtx && audioCtx.state === "running") {
@@ -1636,15 +1712,22 @@ const AdsterraRewards = {
 
     modalEl.classList.remove("hidden");
 
-    let remaining = waitTotal;
     claimBtn.disabled = true;
-    claimBtn.textContent = `WAIT ${this.formatCountdown(remaining)}...`;
+    claimBtn.textContent = `WAIT ${this.formatCountdown(waitTotal)}...`;
 
     this.countdownTimer = setInterval(() => {
+      if (!this.activeSession) return;
       if (typeof document !== "undefined" && document.hidden) return;
-      remaining -= 1;
-      if (remaining > 0) {
-        claimBtn.textContent = `WAIT ${this.formatCountdown(remaining)}...`;
+      this.activeSession.remaining -= 1;
+      this.activeSession.elapsed += 1;
+      const rem = this.activeSession.remaining;
+      const total = Math.max(1, this.activeSession.waitTotal);
+      if (fillEl) {
+        const pct = rem <= 0 ? 100 : Math.min(99, Math.max(0, Math.round(((total - rem) / total) * 100)));
+        fillEl.style.width = `${pct}%`;
+      }
+      if (rem > 0) {
+        claimBtn.textContent = `WAIT ${this.formatCountdown(rem)}...`;
       } else {
         clearInterval(this.countdownTimer);
         this.countdownTimer = null;
@@ -1664,6 +1747,8 @@ const AdsterraRewards = {
     $("adRewardModal")?.classList.add("hidden");
     const slotEl = $("adRewardSlot");
     if (slotEl) slotEl.innerHTML = "";
+    const fillEl = $("adRewardProgressFill");
+    if (fillEl) fillEl.style.width = "0%";
 
     if (audioCtx && audioCtx.state === "suspended" && (!gameRunning || !paused)) {
       audioCtx.resume().catch(() => {});
@@ -5901,8 +5986,9 @@ function showCharacters() {
     soundClick();
     AdsterraRewards.open({
       title: "Trail Bonus Drop",
-      desc: "Watch this short ad to claim +40 Credits!",
+      desc: "Watch this quick 12s ad to claim +40 Credits!",
       claimLabel: "CLAIM +40 CR",
+      waitSeconds: 12,
       rewardFn: () => {
         totalCoins += 40;
         localStorage.setItem("asbilyTotalCoins", totalCoins);
@@ -6202,9 +6288,59 @@ function startWheelSpin(onFinished) {
   requestAnimationFrame(animWheel);
 }
 
+function formatSpinCooldown(ms) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  return `${Math.max(1, m)}m`;
+}
+
+function getSpinCycleState() {
+  const now = Date.now();
+  if (lastSpinTime === 0 || now - lastSpinTime > SPIN_COOLDOWN_MS) {
+    if (spinCycleCount !== 0) {
+      spinCycleCount = 0;
+      localStorage.setItem("asbilySpinCycleCount", "0");
+    }
+  }
+  const remainingMs = lastSpinTime > 0 ? Math.max(0, SPIN_COOLDOWN_MS - (now - lastSpinTime)) : 0;
+  const count = Math.max(0, Number(spinCycleCount) || 0);
+  return {
+    count,
+    isFree: count === 0,
+    canUseCoins: count === 1 || count === 2,
+    adsOnly: count >= 3,
+    remainingMs
+  };
+}
+
+function advanceSpinCycle(wasFreeSpin = false) {
+  if (wasFreeSpin || lastSpinTime === 0 || Date.now() - lastSpinTime > SPIN_COOLDOWN_MS) {
+    lastSpinTime = Date.now();
+    localStorage.setItem("asbilyLastSpinTime", String(lastSpinTime));
+    spinCycleCount = 1;
+  } else {
+    spinCycleCount = Math.max(1, Number(spinCycleCount) || 0) + 1;
+  }
+  localStorage.setItem("asbilySpinCycleCount", String(spinCycleCount));
+  updateSpinBadge();
+}
+
 function showLuckySpin() {
-  const getIsFree = () => (Date.now() - lastSpinTime > 2 * 60 * 60 * 1000) || lastSpinTime === 0;
-  const isFree = getIsFree();
+  const state = getSpinCycleState();
+  const buildHintText = (s) => {
+    if (s.isFree) {
+      return "1st Spin is FREE! After this, Spins 2 & 3 offer 50 CR or Watch Ad.";
+    }
+    if (s.count === 1) {
+      return `Spin #2: Use 50 CR or watch a 12s ad for a bonus spin + 20 CR! (Free reset in ${formatSpinCooldown(s.remainingMs)})`;
+    }
+    if (s.count === 2) {
+      return `Spin #3: Use 50 CR or watch a 12s ad! From Spin #4 it is Ads Only until Free reset (${formatSpinCooldown(s.remainingMs)}).`;
+    }
+    return `Spin #${s.count + 1} (Ads Only): Watch an ad to spin + 20 CR! Free Spin resets in ${formatSpinCooldown(s.remainingMs)}.`;
+  };
 
   const html = `
     <div class="wheel-container">
@@ -6214,14 +6350,14 @@ function showLuckySpin() {
       </div>
 
       <div class="wheel-action-box">
-        <button id="spinActionBtn" class="spin-btn-action" ${isWheelSpinning ? 'disabled' : ''}>
-          ${isFree ? 'FREE SPIN' : 'SPIN (50 CR)'}
+        <button id="spinActionBtn" class="spin-btn-action ${state.adsOnly ? 'hidden' : ''}" ${isWheelSpinning ? 'disabled' : ''}>
+          ${state.isFree ? 'FREE SPIN' : 'SPIN (50 CR)'}
         </button>
-        <button id="adSpinActionBtn" class="ad-spin-btn ${isFree ? 'hidden' : ''}" ${isWheelSpinning ? 'disabled' : ''}>
-          WATCH AD FOR GIFT SPIN (+20 CR)
+        <button id="adSpinActionBtn" class="ad-spin-btn ${state.isFree ? 'hidden' : ''}" ${isWheelSpinning ? 'disabled' : ''}>
+          ${state.adsOnly ? 'WATCH AD FOR SPIN (+20 CR)' : 'WATCH AD FOR GIFT SPIN (+20 CR)'}
         </button>
         <small id="spinHintText" style="color: #334155; font-size: 12px; font-weight: 600;">
-          ${isFree ? 'Free spin available now! After free spin, watch an ad for a gift spin.' : 'Spin with 50 CR or watch a short ad for a free spin + 20 CR gift!'}
+          ${buildHintText(state)}
         </small>
         <div id="wheelResultBox"></div>
       </div>
@@ -6233,58 +6369,68 @@ function showLuckySpin() {
   renderWheel(wheelRotation);
 
   const syncSpinControls = () => {
-    const freeNow = getIsFree();
+    const s = getSpinCycleState();
     const spinBtn = $("spinActionBtn");
     const adBtn = $("adSpinActionBtn");
     const hint = $("spinHintText");
     if (spinBtn) {
       spinBtn.disabled = isWheelSpinning;
-      spinBtn.textContent = freeNow ? "FREE SPIN" : "SPIN (50 CR)";
+      spinBtn.classList.toggle("hidden", s.adsOnly);
+      spinBtn.textContent = s.isFree ? "FREE SPIN" : "SPIN (50 CR)";
     }
     if (adBtn) {
       adBtn.disabled = isWheelSpinning;
-      adBtn.classList.toggle("hidden", freeNow);
+      adBtn.classList.toggle("hidden", s.isFree);
+      adBtn.textContent = s.adsOnly ? "WATCH AD FOR SPIN (+20 CR)" : "WATCH AD FOR GIFT SPIN (+20 CR)";
     }
     if (hint) {
-      hint.textContent = freeNow
-        ? "Free spin available now! After free spin, watch an ad for a gift spin."
-        : "Spin with 50 CR or watch a short ad for a free spin + 20 CR gift!";
+      hint.textContent = buildHintText(s);
     }
   };
 
   $("spinActionBtn")?.addEventListener("click", () => {
     if (isWheelSpinning) return;
-    const canSpinFree = getIsFree();
-    if (!canSpinFree && totalCoins < 50) {
+    const s = getSpinCycleState();
+    if (s.adsOnly) {
+      syncSpinControls();
+      return;
+    }
+    if (!s.isFree && totalCoins < 50) {
       showAlert("Not Enough Coins", "Need 50 CR or tap 'WATCH AD FOR GIFT SPIN' below!");
       return;
     }
 
-    if (!canSpinFree) {
+    if (!s.isFree) {
       totalCoins -= 50;
       localStorage.setItem("asbilyTotalCoins", totalCoins);
       updateMenuStats();
+      advanceSpinCycle(false);
     } else {
-      lastSpinTime = Date.now();
-      localStorage.setItem("asbilyLastSpinTime", lastSpinTime);
-      updateSpinBadge();
+      advanceSpinCycle(true);
     }
 
     startWheelSpin(syncSpinControls);
+    syncSpinControls();
   });
 
   $("adSpinActionBtn")?.addEventListener("click", () => {
     if (isWheelSpinning) return;
+    const s = getSpinCycleState();
     soundClick();
     AdsterraRewards.open({
-      title: "Lucky Spin Gift Ad",
-      desc: "Watch this short ad to unlock a free Lucky Spin + a +20 CR bonus gift!",
+      title: s.adsOnly ? "Lucky Spin Ad Unlock" : "Lucky Spin Gift Ad",
+      desc: s.canUseCoins
+        ? "Watch this quick 12s ad to unlock a free Lucky Spin + a +20 CR gift!"
+        : "Watch this sponsored ad to keep spinning + claim a +20 CR bonus!",
       claimLabel: "SPIN WHEEL +20 CR GIFT",
+      waitSeconds: s.canUseCoins ? 12 : undefined,
       rewardFn: () => {
         totalCoins += 20;
         localStorage.setItem("asbilyTotalCoins", totalCoins);
         updateMenuStats();
+        advanceSpinCycle(false);
         startWheelSpin(syncSpinControls);
+        syncSpinControls();
       }
     });
   });
@@ -6394,7 +6540,7 @@ function handleWheelWin(prize) {
 }
 
 function updateSpinBadge() {
-  const isFree = (Date.now() - lastSpinTime > 2 * 60 * 60 * 1000) || lastSpinTime === 0;
+  const isFree = getSpinCycleState().isFree;
   const badge = $("spinBadge");
   if (badge) {
     badge.classList.toggle("hidden", !isFree);
@@ -6443,8 +6589,9 @@ function showJukebox() {
     soundClick();
     AdsterraRewards.open({
       title: "Radio Sponsor Drop",
-      desc: "Watch this short ad to claim +35 Credits!",
+      desc: "Watch this quick 12s ad to claim +35 Credits!",
       claimLabel: "CLAIM +35 CR",
+      waitSeconds: 12,
       rewardFn: () => {
         totalCoins += 35;
         localStorage.setItem("asbilyTotalCoins", totalCoins);
@@ -6776,8 +6923,9 @@ function showAchievements() {
     soundClick();
     AdsterraRewards.open({
       title: "Sponsored Trophy Bonus",
-      desc: "Watch this short ad to claim +50 Bonus Credits!",
+      desc: "Watch this quick 12s ad to claim +50 Bonus Credits!",
       claimLabel: "CLAIM +50 CR",
+      waitSeconds: 12,
       rewardFn: () => {
         totalCoins += 50;
         localStorage.setItem("asbilyTotalCoins", totalCoins);
@@ -8247,8 +8395,9 @@ $("menuGiftAdBtn")?.addEventListener("click", () => {
   soundClick();
   AdsterraRewards.open({
     title: "Free Supply Drop",
-    desc: "Watch this short ad to claim +40 Credits and +1 Hoverboard!",
+    desc: "Watch this quick 12s ad to claim +40 Credits and +1 Hoverboard!",
     claimLabel: "CLAIM +40 CR & +1 BOARD",
+    waitSeconds: 12,
     rewardFn: () => {
       totalCoins += 40;
       hoverboardCount += 1;

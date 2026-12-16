@@ -52,9 +52,27 @@ class UnityAdsManager(
     private var lastPassiveInterstitialMs = 0L
     private var passiveGameOverCounter = 0
 
+    private val bannerRetryRunnable = Runnable { loadBanner() }
+    private val rewardedRetryRunnable = Runnable { loadRewarded() }
+    private val interstitialRetryRunnable = Runnable { loadInterstitial() }
+    private val initRetryRunnable = Runnable { initialize() }
+    private val fullScreenWatchdogRunnable = Runnable {
+        if (isFullScreenShowing) {
+            isFullScreenShowing = false
+            notifyFullScreenResult(
+                granted = false,
+                message = "",
+                useFallback = true
+            )
+        }
+    }
+
     companion object {
-        private const val PASSIVE_INTERSTITIAL_COOLDOWN_MS = 90_000L
-        private const val MAX_RETRY = 3
+        private const val PASSIVE_INTERSTITIAL_COOLDOWN_MS = 120_000L
+        private const val PASSIVE_GAME_OVER_FREQUENCY = 3
+        private const val MAX_FAST_RETRY = 3
+        private const val SLOW_RECOVERY_RETRY_MS = 45_000L
+        private const val FULLSCREEN_WATCHDOG_MS = 90_000L
     }
 
     private fun isNetworkAvailable(): Boolean {
@@ -72,6 +90,10 @@ class UnityAdsManager(
         mainHandler.post {
             if (isDestroyed) return@post
             if (!online) {
+                mainHandler.removeCallbacks(initRetryRunnable)
+                mainHandler.removeCallbacks(bannerRetryRunnable)
+                mainHandler.removeCallbacks(rewardedRetryRunnable)
+                mainHandler.removeCallbacks(interstitialRetryRunnable)
                 isBannerLoading = false
                 isRewardedLoading = false
                 isInterstitialLoading = false
@@ -99,6 +121,7 @@ class UnityAdsManager(
 
     fun initialize() {
         if (isDestroyed || isInitialized || isInitializing || !isNetworkAvailable()) return
+        mainHandler.removeCallbacks(initRetryRunnable)
         if (UnityAds.isInitialized) {
             isInitialized = true
             preloadAll()
@@ -129,7 +152,8 @@ class UnityAdsManager(
                         isInitialized = false
                         updateBannerVisibility()
                         if (isNetworkAvailable()) {
-                            mainHandler.postDelayed({ initialize() }, 5_000L)
+                            mainHandler.removeCallbacks(initRetryRunnable)
+                            mainHandler.postDelayed(initRetryRunnable, 8_000L)
                         }
                     }
                 }
@@ -191,6 +215,7 @@ class UnityAdsManager(
 
     private fun loadBanner() {
         if (isDestroyed || !isInitialized || isBannerLoaded || isBannerLoading || !isNetworkAvailable()) return
+        mainHandler.removeCallbacks(bannerRetryRunnable)
         isBannerLoading = true
         bannerView?.destroy()
         bannerContainer.removeAllViews()
@@ -223,10 +248,15 @@ class UnityAdsManager(
                     isBannerLoading = false
                     isBannerLoaded = false
                     updateBannerVisibility()
-                    if (bannerRetryCount < MAX_RETRY && isNetworkAvailable()) {
-                        bannerRetryCount++
-                        val delayMs = bannerRetryCount * 8_000L
-                        mainHandler.postDelayed({ loadBanner() }, delayMs)
+                    if (isNetworkAvailable()) {
+                        mainHandler.removeCallbacks(bannerRetryRunnable)
+                        val delayMs = if (bannerRetryCount < MAX_FAST_RETRY) {
+                            bannerRetryCount++
+                            bannerRetryCount * 8_000L
+                        } else {
+                            SLOW_RECOVERY_RETRY_MS
+                        }
+                        mainHandler.postDelayed(bannerRetryRunnable, delayMs)
                     }
                 }
             }
@@ -244,6 +274,7 @@ class UnityAdsManager(
 
     private fun loadRewarded() {
         if (isDestroyed || !isInitialized || isRewardedReady || isRewardedLoading || !isNetworkAvailable()) return
+        mainHandler.removeCallbacks(rewardedRetryRunnable)
         isRewardedLoading = true
         UnityAds.load(
             BuildConfig.UNITY_REWARDED_ID,
@@ -267,10 +298,15 @@ class UnityAdsManager(
                         if (isDestroyed) return@post
                         isRewardedLoading = false
                         isRewardedReady = false
-                        if (rewardedRetryCount < MAX_RETRY && isNetworkAvailable()) {
-                            rewardedRetryCount++
-                            val delayMs = rewardedRetryCount * 6_000L
-                            mainHandler.postDelayed({ loadRewarded() }, delayMs)
+                        if (isNetworkAvailable()) {
+                            mainHandler.removeCallbacks(rewardedRetryRunnable)
+                            val delayMs = if (rewardedRetryCount < MAX_FAST_RETRY) {
+                                rewardedRetryCount++
+                                rewardedRetryCount * 6_000L
+                            } else {
+                                SLOW_RECOVERY_RETRY_MS
+                            }
+                            mainHandler.postDelayed(rewardedRetryRunnable, delayMs)
                         }
                     }
                 }
@@ -280,6 +316,7 @@ class UnityAdsManager(
 
     private fun loadInterstitial() {
         if (isDestroyed || !isInitialized || isInterstitialReady || isInterstitialLoading || !isNetworkAvailable()) return
+        mainHandler.removeCallbacks(interstitialRetryRunnable)
         isInterstitialLoading = true
         UnityAds.load(
             BuildConfig.UNITY_INTERSTITIAL_ID,
@@ -303,15 +340,30 @@ class UnityAdsManager(
                         if (isDestroyed) return@post
                         isInterstitialLoading = false
                         isInterstitialReady = false
-                        if (interstitialRetryCount < MAX_RETRY && isNetworkAvailable()) {
-                            interstitialRetryCount++
-                            val delayMs = interstitialRetryCount * 8_000L
-                            mainHandler.postDelayed({ loadInterstitial() }, delayMs)
+                        if (isNetworkAvailable()) {
+                            mainHandler.removeCallbacks(interstitialRetryRunnable)
+                            val delayMs = if (interstitialRetryCount < MAX_FAST_RETRY) {
+                                interstitialRetryCount++
+                                interstitialRetryCount * 8_000L
+                            } else {
+                                SLOW_RECOVERY_RETRY_MS
+                            }
+                            mainHandler.postDelayed(interstitialRetryRunnable, delayMs)
                         }
                     }
                 }
             }
         )
+    }
+
+    private fun clearFullScreenShowing() {
+        mainHandler.removeCallbacks(fullScreenWatchdogRunnable)
+        isFullScreenShowing = false
+    }
+
+    private fun armFullScreenWatchdog() {
+        mainHandler.removeCallbacks(fullScreenWatchdogRunnable)
+        mainHandler.postDelayed(fullScreenWatchdogRunnable, FULLSCREEN_WATCHDOG_MS)
     }
 
     fun showFullScreenGiftAd() {
@@ -335,6 +387,7 @@ class UnityAdsManager(
             if (isRewardedReady) {
                 isRewardedReady = false
                 isFullScreenShowing = true
+                armFullScreenWatchdog()
                 UnityAds.show(
                     activity,
                     BuildConfig.UNITY_REWARDED_ID,
@@ -348,7 +401,7 @@ class UnityAdsManager(
                             state: UnityAds.UnityAdsShowCompletionState
                         ) {
                             mainHandler.post {
-                                isFullScreenShowing = false
+                                clearFullScreenShowing()
                                 lastPassiveInterstitialMs = System.currentTimeMillis()
                                 rewardedRetryCount = 0
                                 loadRewarded()
@@ -374,7 +427,7 @@ class UnityAdsManager(
                             message: String
                         ) {
                             mainHandler.post {
-                                isFullScreenShowing = false
+                                clearFullScreenShowing()
                                 rewardedRetryCount = 0
                                 loadRewarded()
                                 if (isInterstitialReady) {
@@ -409,6 +462,7 @@ class UnityAdsManager(
         }
         isInterstitialReady = false
         isFullScreenShowing = true
+        armFullScreenWatchdog()
         UnityAds.show(
             activity,
             BuildConfig.UNITY_INTERSTITIAL_ID,
@@ -422,7 +476,7 @@ class UnityAdsManager(
                     state: UnityAds.UnityAdsShowCompletionState
                 ) {
                     mainHandler.post {
-                        isFullScreenShowing = false
+                        clearFullScreenShowing()
                         lastPassiveInterstitialMs = System.currentTimeMillis()
                         interstitialRetryCount = 0
                         rewardedRetryCount = 0
@@ -442,7 +496,7 @@ class UnityAdsManager(
                     message: String
                 ) {
                     mainHandler.post {
-                        isFullScreenShowing = false
+                        clearFullScreenShowing()
                         interstitialRetryCount = 0
                         loadInterstitial()
                         notifyFullScreenResult(granted = false, message = "", useFallback = true)
@@ -456,7 +510,7 @@ class UnityAdsManager(
         mainHandler.post {
             if (isDestroyed || currentScreen != "gameover") return@post
             passiveGameOverCounter++
-            if (passiveGameOverCounter < 2) return@post
+            if (passiveGameOverCounter < PASSIVE_GAME_OVER_FREQUENCY) return@post
             showPassiveInterstitialIfEligible()
         }
     }
@@ -465,7 +519,7 @@ class UnityAdsManager(
         mainHandler.post {
             if (isDestroyed || currentScreen != "gameover") return@post
             passiveGameOverCounter++
-            if (completedLevels <= 0) return@post
+            if (completedLevels <= 0 || passiveGameOverCounter < 2) return@post
             showPassiveInterstitialIfEligible()
         }
     }
@@ -475,8 +529,10 @@ class UnityAdsManager(
         val now = System.currentTimeMillis()
         if (now - lastPassiveInterstitialMs < PASSIVE_INTERSTITIAL_COOLDOWN_MS) return
 
+        passiveGameOverCounter = 0
         isInterstitialReady = false
         isFullScreenShowing = true
+        armFullScreenWatchdog()
         UnityAds.show(
             activity,
             BuildConfig.UNITY_INTERSTITIAL_ID,
@@ -490,7 +546,7 @@ class UnityAdsManager(
                     state: UnityAds.UnityAdsShowCompletionState
                 ) {
                     mainHandler.post {
-                        isFullScreenShowing = false
+                        clearFullScreenShowing()
                         lastPassiveInterstitialMs = System.currentTimeMillis()
                         interstitialRetryCount = 0
                         loadInterstitial()
@@ -503,7 +559,7 @@ class UnityAdsManager(
                     message: String
                 ) {
                     mainHandler.post {
-                        isFullScreenShowing = false
+                        clearFullScreenShowing()
                         interstitialRetryCount = 0
                         loadInterstitial()
                     }
