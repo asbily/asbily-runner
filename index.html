@@ -241,6 +241,14 @@
 
       </div>
 
+      <div id="menuAdSupplyBanner" class="menu-ad-supply-card">
+        <div class="menu-ad-supply-info">
+          <strong>FREE SUPPLY DROP <span class="ad-only-badge">AD GIFT</span></strong>
+          <small>Watch an ad for +40 CR &amp; +1 Hoverboard anytime</small>
+        </div>
+        <button id="menuGiftAdBtn" class="ad-action-btn" type="button">WATCH AD</button>
+      </div>
+
       <!-- HOME SCREEN BOTTOM ADSTERRA BANNER -->
       <div class="screen-banner-ad" id="menuAdContainer">
         <div class="adsterra-banner-wrapper">
@@ -274,6 +282,21 @@
       </h2>
 
       <div id="modalContent"></div>
+
+      <!-- MODAL BOTTOM BANNER AD -->
+      <div id="modalAdContainer" class="modal-banner-ad ad-offline-hidden">
+        <div class="adsterra-banner-wrapper">
+          <iframe
+            class="ad-frame"
+            width="300"
+            height="250"
+            frameborder="0"
+            scrolling="no"
+            title="Advertisement"
+            style="border:0;width:300px;height:250px;display:block;margin:0 auto;overflow:hidden;">
+          </iframe>
+        </div>
+      </div>
 
     </div>
 
@@ -519,6 +542,15 @@
           <span class="play-icon">&#9658;</span> RESUME
         </button>
 
+        <!-- PAUSE REWARDED SUPPLY AD -->
+        <button
+          class="btn pause-ad-btn"
+          id="pauseAdGiftBtn"
+          type="button"
+        >
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> WATCH AD (+1 BOARD &amp; +25 CR)
+        </button>
+
         <!-- Banner Ad 300x250 -->
         <div id="pauseAdContainer" class="ad-container">
           <iframe
@@ -630,6 +662,15 @@
           type="button"
         >
           <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> Watch Ad &amp; Continue (+15 CR Gift)
+        </button>
+
+        <!-- WATCH AD: 2X RUN CREDITS -->
+        <button
+          class="btn watch-ad-double-btn hidden"
+          id="watchAdDoubleCoinsBtn"
+          type="button"
+        >
+          <svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> WATCH AD: 2X RUN CREDITS
         </button>
 
         <!-- PLAY AGAIN -->

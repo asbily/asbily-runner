@@ -843,6 +843,8 @@ let boostTimer = 0;
 let slowTimer = 0;
 
 let hasRevivedThisRun = false;
+let hasDoubledCoinsThisRun = false;
+let hasPauseAdGiftThisRun = false;
 let runMissionCompleted = false;
 let lastCompletedMissionDesc = "";
 let comboMultiplier = 1;
@@ -1481,14 +1483,14 @@ const AdsterraRewards = {
   },
 
   clearAllScreenBanners(exceptId = "") {
-    ["loadingAdContainer", "menuAdContainer", "pauseAdContainer", "gameOverAdContainer"].forEach((id) => {
+    ["loadingAdContainer", "menuAdContainer", "pauseAdContainer", "gameOverAdContainer", "modalAdContainer"].forEach((id) => {
       if (id !== exceptId) this.clearBannerSlot(id);
     });
   },
 
   syncOfflineBannerVisibility() {
     const online = isAppOnline();
-    ["loadingAdContainer", "menuAdContainer", "pauseAdContainer", "gameOverAdContainer"].forEach((id) => {
+    ["loadingAdContainer", "menuAdContainer", "pauseAdContainer", "gameOverAdContainer", "modalAdContainer"].forEach((id) => {
       const el = $(id);
       if (!el) return;
       el.classList.toggle("ad-offline-hidden", !online);
@@ -1527,10 +1529,12 @@ const AdsterraRewards = {
     let base = 12;
     if (text.includes("revive") || text.includes("continue")) {
       base = 28;
-    } else if (text.includes("daily") || text.includes("spin") || text.includes("gift drop")) {
-      base = 20;
-    } else if (text.includes("unlock")) {
-      base = 16;
+    } else if (text.includes("2x") || text.includes("double") || text.includes("trial")) {
+      base = 22;
+    } else if (text.includes("daily") || text.includes("spin") || text.includes("gift drop") || text.includes("hoverboard")) {
+      base = 18;
+    } else if (text.includes("unlock") || text.includes("boost") || text.includes("supply") || text.includes("sponsor")) {
+      base = 15;
     }
     const escalation = Math.min(35, this.sessionViewCount * 5);
     const jitter = (this.sessionViewCount % 3) * 3;
@@ -1701,12 +1705,22 @@ window.__onUnityFullScreenAdResult = function (granted, message, useFallback) {
 
 function updateWatchAdButton() {
   const watchBtn = $("watchAdReviveBtn");
-  if (!watchBtn) return;
-  if (!hasRevivedThisRun && gameOverState) {
-    watchBtn.classList.remove("hidden");
-    watchBtn.style.opacity = "1";
-  } else {
-    watchBtn.classList.add("hidden");
+  if (watchBtn) {
+    if (!hasRevivedThisRun && gameOverState) {
+      watchBtn.classList.remove("hidden");
+      watchBtn.style.opacity = "1";
+    } else {
+      watchBtn.classList.add("hidden");
+    }
+  }
+  const doubleBtn = $("watchAdDoubleCoinsBtn");
+  if (doubleBtn) {
+    if (gameOverState && coins > 0 && !hasDoubledCoinsThisRun) {
+      doubleBtn.classList.remove("hidden");
+      doubleBtn.innerHTML = `<svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> WATCH AD: 2X CREDITS (+${coins.toLocaleString()} CR)`;
+    } else {
+      doubleBtn.classList.add("hidden");
+    }
   }
 }
 
@@ -1899,6 +1913,8 @@ function resetGame(startStage = (typeof selectedStartBiome !== "undefined" ? sel
   runPowerupsCollected = 0;
   cleanDodgeStreak = 0;
   hasRevivedThisRun = false;
+  hasDoubledCoinsThisRun = false;
+  hasPauseAdGiftThisRun = false;
   levelsCompletedThisRun = 0;
   runMissionCompleted = false;
   lastCompletedMissionDesc = "";
@@ -2030,6 +2046,13 @@ function pauseGame() {
   if (pauseScreen) {
     pauseScreen.classList.remove("hidden");
     pauseScreen.scrollTop = 0;
+  }
+  const pauseAdBtn = $("pauseAdGiftBtn");
+  if (pauseAdBtn) {
+    pauseAdBtn.disabled = hasPauseAdGiftThisRun;
+    pauseAdBtn.innerHTML = hasPauseAdGiftThisRun
+      ? "SUPPLY CLAIMED THIS RUN ✓"
+      : '<svg class="tac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> WATCH AD (+1 BOARD &amp; +25 CR)';
   }
   AdsterraRewards.refreshBannerSlot("pauseAdContainer");
   UnityBridge.notifyScreen("pause");
@@ -5432,11 +5455,28 @@ function gameLoop(now = performance.now()) {
 function openModal(title, content) {
   $("modalTitle").textContent = title;
   $("modalContent").innerHTML = content;
-  $("modal")?.classList.remove("hidden");
+  const modalEl = $("modal");
+  if (modalEl) {
+    modalEl.classList.remove("hidden");
+    const box = modalEl.querySelector(".modal-box");
+    if (box) box.scrollTop = 0;
+  }
+  AdsterraRewards.refreshBannerSlot("modalAdContainer");
+  UnityBridge.notifyScreen("modal");
 }
 
 function closeModal() {
   $("modal")?.classList.add("hidden");
+  AdsterraRewards.clearBannerSlot("modalAdContainer");
+  if (gameOverState) {
+    UnityBridge.notifyScreen("gameover");
+  } else if (paused) {
+    UnityBridge.notifyScreen("pause");
+  } else if (!gameRunning) {
+    UnityBridge.notifyScreen("home");
+  } else {
+    UnityBridge.notifyScreen("gameplay");
+  }
 }
 
 /* =========================================================
@@ -5781,7 +5821,14 @@ function showCharacters() {
         <small>Watch a short ad for +50 CR toward any runner!</small>
       </div>
       <button id="charAdGiftBtn" class="ad-action-btn" type="button">WATCH AD</button>
-    </div>` : ''}
+    </div>` : `
+    <div class="shop-ad-gift-banner">
+      <div>
+        <strong>Trail Bonus Drop <span class="ad-only-badge">AD GIFT</span></strong>
+        <small>Watch a short ad for +40 CR while customizing trails!</small>
+      </div>
+      <button id="trailAdGiftBtn" class="ad-action-btn" type="button">WATCH AD</button>
+    </div>`}
   `;
 
   if (characterTab === "chars") {
@@ -5845,6 +5892,22 @@ function showCharacters() {
         localStorage.setItem("asbilyTotalCoins", totalCoins);
         updateMenuStats();
         showAlert("Gift Claimed!", "Received +50 Credits!");
+        showCharacters();
+      }
+    });
+  });
+
+  $("trailAdGiftBtn")?.addEventListener("click", () => {
+    soundClick();
+    AdsterraRewards.open({
+      title: "Trail Bonus Drop",
+      desc: "Watch this short ad to claim +40 Credits!",
+      claimLabel: "CLAIM +40 CR",
+      rewardFn: () => {
+        totalCoins += 40;
+        localStorage.setItem("asbilyTotalCoins", totalCoins);
+        updateMenuStats();
+        showAlert("Gift Claimed!", "Received +40 Credits!");
         showCharacters();
       }
     });
@@ -6365,9 +6428,32 @@ function showJukebox() {
     `;
   });
 
-  html += `</div>`;
+  html += `</div>
+    <div class="shop-ad-gift-banner" style="margin-top:14px; margin-bottom:0;">
+      <div>
+        <strong>Radio Sponsor Drop <span class="ad-only-badge">AD GIFT</span></strong>
+        <small>Watch a short ad to claim +35 Credits while listening!</small>
+      </div>
+      <button id="jukeboxAdGiftBtn" class="ad-action-btn" type="button">WATCH AD</button>
+    </div>`;
 
   openModal("In-Game Jukebox", html);
+
+  $("jukeboxAdGiftBtn")?.addEventListener("click", () => {
+    soundClick();
+    AdsterraRewards.open({
+      title: "Radio Sponsor Drop",
+      desc: "Watch this short ad to claim +35 Credits!",
+      claimLabel: "CLAIM +35 CR",
+      rewardFn: () => {
+        totalCoins += 35;
+        localStorage.setItem("asbilyTotalCoins", totalCoins);
+        updateMenuStats();
+        showAlert("Gift Claimed!", "Received +35 Credits from Radio Sponsor!");
+        showJukebox();
+      }
+    });
+  });
 
   document.querySelectorAll("[data-track]").forEach((card) => {
     card.addEventListener("click", () => {
@@ -6516,7 +6602,14 @@ function checkDailyQuests() {
 function showMissions() {
   initDailyQuests();
 
-  let html = '<div class="missions-tabs">' +
+  let html = '<div class="shop-ad-gift-banner">' +
+    '<div>' +
+      '<strong>Sponsored Mission Supply <span class="ad-only-badge">AD GIFT</span></strong>' +
+      '<small>Watch a short ad for +40 CR &amp; +150 Player XP boost!</small>' +
+    '</div>' +
+    '<button id="missionAdGiftBtn" class="ad-action-btn" type="button">WATCH AD</button>' +
+  '</div>' +
+  '<div class="missions-tabs">' +
     '<button class="tab-btn ' + (missionsTab === "daily" ? "active" : "") + '" id="tabDailyMissions">' + tacIcon("target", "tac-ico-sm") + ' 3 DAILY QUESTS</button>' +
     '<button class="tab-btn ' + (missionsTab === "lifetime" ? "active" : "") + '" id="tabLifetimeMissions">' + tacIcon("star", "tac-ico-sm") + ' LIFETIME MISSIONS</button>' +
   '</div>';
@@ -6540,7 +6633,7 @@ function showMissions() {
           (q.claimed
             ? '<button class="claim-btn claimed" disabled>CLAIMED</button>'
             : isDone
-            ? '<button class="claim-btn" data-claim-quest="' + q.id + '">CLAIM +' + q.reward + ' CR</button>'
+            ? '<div class="quest-claim-group"><button class="claim-btn" data-claim-quest="' + q.id + '">CLAIM +' + q.reward + '</button><button class="claim-ad-btn" data-ad-claim-quest="' + q.id + '">2X (AD)</button></div>'
             : '<span style="color:#334155; font-weight:800; font-size:11px; background:#f1f5f9; padding:2px 7px; border-radius:6px; border:1px solid #cbd5e1;">IN PROGRESS</span>'
           ) +
         '</div>' +
@@ -6562,6 +6655,23 @@ function showMissions() {
   }
 
   openModal("Missions & Quests", html);
+
+  $("missionAdGiftBtn")?.addEventListener("click", () => {
+    soundClick();
+    AdsterraRewards.open({
+      title: "Sponsored Mission Supply",
+      desc: "Watch this short ad to claim +40 Credits & +150 Player XP!",
+      claimLabel: "CLAIM +40 CR & +150 XP",
+      rewardFn: () => {
+        totalCoins += 40;
+        localStorage.setItem("asbilyTotalCoins", totalCoins);
+        addPlayerXp(150);
+        updateMenuStats();
+        showAlert("Supply Claimed!", "Received +40 Credits and +150 Player XP!");
+        showMissions();
+      }
+    });
+  });
 
   $("tabDailyMissions")?.addEventListener("click", () => {
     missionsTab = "daily";
@@ -6589,6 +6699,30 @@ function showMissions() {
       showMissions();
     });
   });
+
+  document.querySelectorAll("[data-ad-claim-quest]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const qId = btn.getAttribute("data-ad-claim-quest");
+      const quest = dailyQuests.find(q => q.id === qId);
+      if (!quest || quest.claimed) return;
+      soundClick();
+      AdsterraRewards.open({
+        title: "2X Daily Quest Bonus",
+        desc: `Watch this short ad to claim DOUBLE reward (+${quest.reward * 2} Credits)!`,
+        claimLabel: `CLAIM +${quest.reward * 2} CR`,
+        rewardFn: () => {
+          if (quest.claimed) return;
+          quest.claimed = true;
+          totalCoins += quest.reward * 2;
+          saveDailyQuests();
+          localStorage.setItem("asbilyTotalCoins", totalCoins);
+          updateMenuStats();
+          showAlert("2X Quest Reward!", `Claimed +${quest.reward * 2} Credits!`);
+          showMissions();
+        }
+      });
+    });
+  });
 }
 
 /* =========================================================
@@ -6605,7 +6739,13 @@ const ACHIEVEMENTS_DATA = [
 ];
 
 function showAchievements() {
-  let rows = "";
+  let rows = '<div class="shop-ad-gift-banner">' +
+    '<div>' +
+      '<strong>Sponsored Trophy Bonus <span class="ad-only-badge">AD GIFT</span></strong>' +
+      '<small>Watch a short ad for +50 Bonus Credits!</small>' +
+    '</div>' +
+    '<button id="achAdGiftBtn" class="ad-action-btn" type="button">WATCH AD</button>' +
+  '</div>';
   ACHIEVEMENTS_DATA.forEach((ach) => {
     const isClaimed = claimedAchievements.includes(ach.id);
     const isCompleted = ach.req();
@@ -6631,6 +6771,22 @@ function showAchievements() {
   });
 
   openModal("Achievements & Trophies", rows);
+
+  $("achAdGiftBtn")?.addEventListener("click", () => {
+    soundClick();
+    AdsterraRewards.open({
+      title: "Sponsored Trophy Bonus",
+      desc: "Watch this short ad to claim +50 Bonus Credits!",
+      claimLabel: "CLAIM +50 CR",
+      rewardFn: () => {
+        totalCoins += 50;
+        localStorage.setItem("asbilyTotalCoins", totalCoins);
+        updateMenuStats();
+        showAlert("Trophy Bonus!", "Received +50 Bonus Credits!");
+        showAchievements();
+      }
+    });
+  });
 
   document.querySelectorAll("[data-claim]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -6705,22 +6861,72 @@ function showWorldMap() {
       '</div>' +
       '<div class="world-node-sub">' + b.subtitle + '</div>' +
       '<div class="world-node-perk">Threat: ' + b.creature + '</div>' +
+      (!isUnlocked ? '<button type="button" class="world-trial-btn" data-trial-biome="' + b.level + '">TRIAL DEPLOY (WATCH AD)</button>' : '') +
     '</div>';
   });
   grid += '</div>';
 
-  openModal("World Map & Sectors", 
-    '<p style="font-size:12px; color:#334155; font-weight:600; margin-top:-6px;">Explore 10 unique cyber sectors. Reach distance milestones to unlock each zone.</p>' +
+  openModal("World Map & Sectors",
+    '<div class="shop-ad-gift-banner">' +
+      '<div>' +
+        '<strong>Sector Recon Supply <span class="ad-only-badge">AD GIFT</span></strong>' +
+        '<small>Watch a short ad for +40 CR &amp; +1 Hoverboard!</small>' +
+      '</div>' +
+      '<button id="worldAdGiftBtn" class="ad-action-btn" type="button">WATCH AD</button>' +
+    '</div>' +
+    '<p style="font-size:12px; color:#334155; font-weight:600; margin-top:-2px;">Explore 10 unique cyber sectors. Watch an ad to trial-deploy locked zones immediately!</p>' +
     grid +
     '<div style="margin-top:14px;"><button class="daily-claim-btn" id="startSelectedWorldBtn">DEPLOY STAGE ' + selectedStartBiome + '</button></div>'
   );
+
+  $("worldAdGiftBtn")?.addEventListener("click", () => {
+    soundClick();
+    AdsterraRewards.open({
+      title: "Sector Recon Supply",
+      desc: "Watch this short ad to claim +40 Credits & +1 Hoverboard!",
+      claimLabel: "CLAIM +40 CR & +1 BOARD",
+      rewardFn: () => {
+        totalCoins += 40;
+        hoverboardCount += 1;
+        saveHoverboards();
+        localStorage.setItem("asbilyTotalCoins", totalCoins);
+        updateMenuStats();
+        showAlert("Recon Supply Claimed!", "Received +40 Credits and +1 Hoverboard!");
+        showWorldMap();
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-trial-biome]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const lvl = Number(btn.getAttribute("data-trial-biome"));
+      const biome = getBiome(lvl);
+      soundClick();
+      AdsterraRewards.open({
+        title: `Trial Deploy: ${biome.name}`,
+        desc: `Watch this short ad for a 1-run trial deployment straight into Stage ${lvl} (${biome.name}) +15 CR!`,
+        claimLabel: `DEPLOY STAGE ${lvl} +15 CR`,
+        rewardFn: () => {
+          totalCoins += 15;
+          localStorage.setItem("asbilyTotalCoins", totalCoins);
+          updateMenuStats();
+          const prevSelected = selectedStartBiome;
+          selectedStartBiome = lvl;
+          closeModal();
+          startGame();
+          selectedStartBiome = prevSelected;
+        }
+      });
+    });
+  });
 
   document.querySelectorAll("[data-biome-lvl]").forEach((node) => {
     node.addEventListener("click", () => {
       const lvl = Number(node.getAttribute("data-biome-lvl"));
       const isUnlocked = bestDistance >= (lvl - 1) * 450 || lvl === 1;
       if (!isUnlocked) {
-        showAlert("Locked Sector", "Reach " + (lvl - 1) * 450 + " meters in a run to unlock this sector.");
+        showAlert("Locked Sector", "Reach " + (lvl - 1) * 450 + "m to unlock permanently, or tap 'TRIAL DEPLOY (WATCH AD)'!");
         return;
       }
       selectedStartBiome = lvl;
@@ -6761,8 +6967,32 @@ function showSeasonPass() {
       '<div class="season-pass-title">CYBER ODYSSEY • PASS</div>' +
       '<small style="opacity:0.85;">Current Season Level: ' + seasonLevel + ' / 20 • ' + seasonXp + '/500 Season XP</small>' +
     '</div>' +
+    '<div class="shop-ad-gift-banner">' +
+      '<div>' +
+        '<strong>Sponsored Season XP Boost <span class="ad-only-badge">AD GIFT</span></strong>' +
+        '<small>Watch a short ad for +200 Season XP &amp; +35 CR!</small>' +
+      '</div>' +
+      '<button id="seasonAdXpBtn" class="ad-action-btn" type="button">WATCH AD</button>' +
+    '</div>' +
     tiersHtml
   );
+
+  $("seasonAdXpBtn")?.addEventListener("click", () => {
+    soundClick();
+    AdsterraRewards.open({
+      title: "Season XP Booster",
+      desc: "Watch this short ad to claim +200 Season XP & +35 Credits!",
+      claimLabel: "CLAIM +200 XP & +35 CR",
+      rewardFn: () => {
+        totalCoins += 35;
+        localStorage.setItem("asbilyTotalCoins", totalCoins);
+        addPlayerXp(200);
+        updateMenuStats();
+        showAlert("Season Boost!", "Received +200 Season XP and +35 Credits!");
+        showSeasonPass();
+      }
+    });
+  });
 }
 
 /* =========================================================
@@ -6797,8 +7027,32 @@ function showLeaderboard() {
 
   openModal("Global Leaderboards",
     '<p style="font-size:12px; color:#334155; font-weight:600; margin-top:-6px;">Global high scores for Season 1. Push further and outperform top operatives.</p>' +
+    '<div class="shop-ad-gift-banner">' +
+      '<div>' +
+        '<strong>Sponsor Rank Bonus <span class="ad-only-badge">AD GIFT</span></strong>' +
+        '<small>Watch a short ad for +45 CR &amp; +120 XP!</small>' +
+      '</div>' +
+      '<button id="leaderboardAdGiftBtn" class="ad-action-btn" type="button">WATCH AD</button>' +
+    '</div>' +
     listHtml
   );
+
+  $("leaderboardAdGiftBtn")?.addEventListener("click", () => {
+    soundClick();
+    AdsterraRewards.open({
+      title: "Sponsor Rank Bonus",
+      desc: "Watch this short ad to claim +45 Credits & +120 Player XP!",
+      claimLabel: "CLAIM +45 CR & +120 XP",
+      rewardFn: () => {
+        totalCoins += 45;
+        localStorage.setItem("asbilyTotalCoins", totalCoins);
+        addPlayerXp(120);
+        updateMenuStats();
+        showAlert("Sponsor Bonus!", "Received +45 Credits and +120 Player XP!");
+        showLeaderboard();
+      }
+    });
+  });
 }
 
 /* =========================================================
@@ -7358,7 +7612,13 @@ function showGameModes() {
     { id: "relaxed", icon: "heart", title: "Tactical / Casual", desc: "Moderate starting velocity, +1 extra vital, and wider obstacle spacing." },
     { id: "dailychallenge", icon: "star", title: "Daily Operation", desc: "Special daily mission modifier with +500 Credit bounty upon completion." }
   ];
-  let html = '<div style="margin-top:6px;">';
+  let html = '<div class="shop-ad-gift-banner">' +
+    '<div>' +
+      '<strong>Tactical Supply Drop <span class="ad-only-badge">AD GIFT</span></strong>' +
+      '<small>Watch a short ad for +40 CR &amp; +1 Hoverboard before deploying!</small>' +
+    '</div>' +
+    '<button id="modesAdGiftBtn" class="ad-action-btn" type="button">WATCH AD</button>' +
+  '</div><div style="margin-top:6px;">';
   for (const m of modes) {
     const isSel = gameMode === m.id;
     html += `
@@ -7374,6 +7634,24 @@ function showGameModes() {
   html += `</div>`;
 
   openModal("Operation Modes", html);
+
+  $("modesAdGiftBtn")?.addEventListener("click", () => {
+    soundClick();
+    AdsterraRewards.open({
+      title: "Tactical Supply Drop",
+      desc: "Watch this short ad to claim +40 Credits & +1 Hoverboard!",
+      claimLabel: "CLAIM +40 CR & +1 BOARD",
+      rewardFn: () => {
+        totalCoins += 40;
+        hoverboardCount += 1;
+        saveHoverboards();
+        localStorage.setItem("asbilyTotalCoins", totalCoins);
+        updateMenuStats();
+        showAlert("Supply Claimed!", "Received +40 Credits and +1 Hoverboard!");
+        showGameModes();
+      }
+    });
+  });
 
   document.querySelectorAll("[data-mode]").forEach(card => {
     card.addEventListener("click", () => {
@@ -7919,6 +8197,69 @@ $("watchAdReviveBtn")?.addEventListener("click", () => {
   });
 });
 
+$("watchAdDoubleCoinsBtn")?.addEventListener("click", () => {
+  if (hasDoubledCoinsThisRun || coins <= 0) return;
+  soundClick();
+  AdsterraRewards.open({
+    title: "2X Run Credits",
+    desc: `Watch this short ad to DOUBLE your run earnings (+${coins.toLocaleString()} CR bonus)!`,
+    claimLabel: `CLAIM +${coins.toLocaleString()} CR`,
+    rewardFn: () => {
+      if (hasDoubledCoinsThisRun || coins <= 0) return;
+      hasDoubledCoinsThisRun = true;
+      totalCoins += coins;
+      localStorage.setItem("asbilyTotalCoins", totalCoins);
+      if ($("finalCoins")) $("finalCoins").textContent = (coins * 2).toLocaleString() + " (2X)";
+      updateMenuStats();
+      updateWatchAdButton();
+      showAlert("2X Credits Claimed!", `Added +${coins.toLocaleString()} bonus credits to your wallet!`);
+    }
+  });
+});
+
+$("pauseAdGiftBtn")?.addEventListener("click", () => {
+  if (!gameRunning || !paused || hasPauseAdGiftThisRun) return;
+  soundClick();
+  AdsterraRewards.open({
+    title: "Emergency Hoverboard Supply",
+    desc: "Watch this short ad to claim +1 Hoverboard, +25 Credits, and a 5s safety shield!",
+    claimLabel: "CLAIM +1 BOARD & +25 CR",
+    rewardFn: () => {
+      if (hasPauseAdGiftThisRun) return;
+      hasPauseAdGiftThisRun = true;
+      hoverboardCount += 1;
+      totalCoins += 25;
+      shieldTimer = Math.max(shieldTimer, 300);
+      saveHoverboards();
+      localStorage.setItem("asbilyTotalCoins", totalCoins);
+      updateMenuStats();
+      const pauseAdBtn = $("pauseAdGiftBtn");
+      if (pauseAdBtn) {
+        pauseAdBtn.disabled = true;
+        pauseAdBtn.textContent = "SUPPLY CLAIMED THIS RUN ✓";
+      }
+      showAlert("Supply Claimed!", "Received +1 Hoverboard, +25 Credits & 5s Shield!");
+    }
+  });
+});
+
+$("menuGiftAdBtn")?.addEventListener("click", () => {
+  soundClick();
+  AdsterraRewards.open({
+    title: "Free Supply Drop",
+    desc: "Watch this short ad to claim +40 Credits and +1 Hoverboard!",
+    claimLabel: "CLAIM +40 CR & +1 BOARD",
+    rewardFn: () => {
+      totalCoins += 40;
+      hoverboardCount += 1;
+      saveHoverboards();
+      localStorage.setItem("asbilyTotalCoins", totalCoins);
+      updateMenuStats();
+      showAlert("Supply Claimed!", "Received +40 Credits and +1 Hoverboard!");
+    }
+  });
+});
+
 $("pauseBtn")?.addEventListener("click", togglePause);
 $("resumeBtn")?.addEventListener("click", resumeGame);
 
@@ -8109,6 +8450,9 @@ function handleConnectivityUpdate() {
   AdsterraRewards.syncOfflineBannerVisibility();
   if (!isAppOnline()) return;
 
+  if ($("modal") && !$("modal").classList.contains("hidden")) {
+    AdsterraRewards.refreshBannerSlot("modalAdContainer", 0);
+  }
   if ($("loadingScreen") && !$("loadingScreen").classList.contains("hidden")) {
     AdsterraRewards.refreshBannerSlot("loadingAdContainer", 0);
   } else if ($("menuScreen") && !$("menuScreen").classList.contains("hidden")) {

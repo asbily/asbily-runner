@@ -180,7 +180,7 @@ class UnityAdsManager(
     }
 
     private fun shouldShowBannerForScreen(screen: String): Boolean {
-        return screen == "home" || screen == "pause" || screen == "gameover"
+        return screen == "home" || screen == "pause" || screen == "gameover" || screen == "modal"
     }
 
     private fun updateBannerVisibility() {

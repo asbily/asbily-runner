@@ -3908,3 +3908,111 @@ select:focus-visible,
   transform: scale(1.12);
   box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
 }
+
+/* =========================================================
+   ADDITIONAL AD PLACEMENTS (MENU, PAUSE, GAME OVER, MODALS)
+========================================================= */
+.menu-ad-supply-card {
+  width: min(540px, 94vw);
+  max-width: 540px;
+  margin: 2px auto 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+
+.menu-ad-supply-info strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: #facc15;
+}
+
+.menu-ad-supply-info small {
+  display: block;
+  font-size: 11px;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.modal-banner-ad {
+  width: 100%;
+  min-height: 250px;
+  margin: 16px auto 4px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#pauseScreen .pause-ad-btn {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #1d4ed8;
+  font-size: 14px;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+}
+
+#pauseScreen .pause-ad-btn:disabled {
+  background: #cbd5e1;
+  border-color: #94a3b8;
+  color: #475569;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+#gameOverScreen .watch-ad-double-btn {
+  background: #d97706;
+  color: #ffffff;
+  font-size: 14px;
+  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.38);
+}
+
+.world-trial-btn {
+  margin-top: 7px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  border: none;
+  cursor: pointer;
+}
+
+.world-trial-btn:active {
+  transform: scale(0.96);
+}
+
+.quest-claim-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.claim-ad-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  border: none;
+  cursor: pointer;
+}
+
+.claim-ad-btn:active {
+  transform: scale(0.96);
+}
